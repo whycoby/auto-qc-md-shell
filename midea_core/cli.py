@@ -137,7 +137,7 @@ CLI_OPTION_NAMES = (
     "--username", "--password", "--password-stdin", "--dump-orgs", "--open-inspection", "--open-result",
     "--open-status", "--dump-items", "--items-result", "--dump-items-batch", "--batch-result",
     "--batch-cancel", "--batch-queue", "--batch-claim-dir", "--encrypt-credentials",
-    "--doctor", "--doctor-item", "--doctor-result", "--retry-failed", "--clear-failed", "--check-update",
+    "--doctor", "--doctor-item", "--doctor-result", "--retry-failed", "--clear-failed",
 )
 
 
@@ -630,7 +630,6 @@ def _build_arg_parser():
     ap.add_argument("--doctor-result", default="", metavar="FILE", help="与 --doctor 配合：把自检报告 JSON 写入该文件（- 输出到控制台）")
     ap.add_argument("--retry-failed", action="store_true", help="只重跑上次失败清单（failed_items.json）里的组织/物料；成功提交后自动从清单移除")
     ap.add_argument("--clear-failed", action="store_true", help="清空失败清单（failed_items.json）后退出，不启动浏览器")
-    ap.add_argument("--check-update", default="", metavar="SOURCE", help="检查更新：SOURCE 为共享目录（含 update.json 或 VERSION）、update.json 文件路径或 http(s) URL；只提示不自动覆盖")
     ap.add_argument("--encrypt-credentials", action="store_true", help="维护用：把同目录 credentials.json 里的明文密码就地升级为 Windows DPAPI 加密（仅当前 Windows 用户在本机可解密，换用户/换机器需重新配置），不启动浏览器")
     return ap
 
@@ -657,12 +656,6 @@ def main():
         ap.error("unrecognized arguments: " + " ".join(unknown))
     launch_gui = bool(args.gui) or (frozen and not args.cli and not explicit_cli)
 
-    if args.check_update:
-        from .update_check import check_update
-        res_upd = check_update(args.check_update)
-        log(res_upd["message"])
-        print(json.dumps(res_upd, ensure_ascii=False, indent=2))
-        sys.exit(0 if res_upd["ok"] else 1)
     if args.clear_failed:
         from . import failures
         n_clr = failures.clear_all()

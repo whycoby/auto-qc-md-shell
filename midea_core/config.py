@@ -141,12 +141,6 @@ def app_settings(refresh=False):
     suf = str(raw.get("batch_suffix") or "").strip()
     if suf and re.fullmatch(r"[A-Za-z0-9_-]{1,12}", suf):
         out["batch_suffix"] = suf
-    src = str(raw.get("update_source") or "").strip()
-    if src and not any(ord(c) < 32 for c in src):
-        out["update_source"] = src
-    lockd = str(raw.get("shared_lock_dir") or "").strip()
-    if lockd and not any(ord(c) < 32 for c in lockd):
-        out["shared_lock_dir"] = lockd
     _SETTINGS_CACHE["sig"] = sig
     _SETTINGS_CACHE["values"] = dict(out)
     return out

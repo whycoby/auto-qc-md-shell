@@ -42,7 +42,7 @@ _MODULE_NAMES = (
     "query", "history", "form", "ledger", "platform_items", "session", "session_coord",
     "runner", "parallel_run", "single_instance", "picker", "account_ui", "about_dialog",
     "ui_clipboard", "diagnostics", "editor_archive", "editor_export", "doctor", "failures",
-    "progress_ui", "ledger_ui", "settings_ui", "update_check", "cli", "bootstrap",
+    "progress_ui", "ledger_ui", "settings_ui", "cli", "bootstrap",
 )
 
 

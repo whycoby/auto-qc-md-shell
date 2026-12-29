@@ -1,5 +1,15 @@
 # 更新日志
 
+## 2026.12.26.20
+
+去掉「更新源」和「共享锁目录」两个功能：
+
+- 全局设置条只剩 检验员 / 批次后缀 两项；`settings_ui` 的校验 / 读写 / 弹窗同步去掉这两项，保存时会清除旧配置里残留的 `update_source` / `shared_lock_dir`。
+- 删除 `midea_core/update_check.py` 与 `--check-update` 命令行参数；删除 `midea_core/shared_lock.py` 及 `runner` 里的共享锁调用（保留本地台账查重与多标签页进程内认领）。
+- `config.app_settings` 不再读取 `update_source` / `shared_lock_dir`；`midea_core/__init__.py`、`midea_inspection.py` 模块清单去掉 `update_check`。
+- 自检删除对应的更新检查与共享锁测试，全量自检 592/592 通过。
+- 文档（使用说明 / README）同步去掉这两项的描述。
+
 ## 2026.12.26.19
 
 全局设置条改为单行显示（与平台账号条一样一行排布）：

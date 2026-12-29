@@ -15,7 +15,6 @@ from midea_core import form as mf
 from midea_core import ledger as lg
 from midea_core import parallel_run as pr
 from midea_core import runner as rr
-from midea_core import shared_lock as sl
 
 
 def _temp_dir(name):
@@ -159,36 +158,6 @@ def test_ledger_mode_and_duplicate():
         lg.LEDGER = old_ledger
 
 
-def test_shared_lock():
-    tmp = _temp_dir("sharedlock")
-    old_env = os.environ.get("MIDEA_SHARED_LOCK_DIR")
-    try:
-        os.environ["MIDEA_SHARED_LOCK_DIR"] = str(tmp / "locks")
-        ok1, _h1 = sl.try_acquire("INV_X01", "1120")
-        ok2, holder = sl.try_acquire("INV_X01", "1120")
-        check("共享锁: 首次占用成功，重复占用被拒并给出持有者", ok1 and not ok2 and sl.OWNER in holder, str(holder))
-        rel = sl.release("INV_X01", "1120")
-        ok3, _h3 = sl.try_acquire("INV_X01", "1120")
-        check("共享锁: 释放后可再次占用", rel and ok3)
-        sl.release("INV_X01", "1120")
-        p = tmp / "locks" / "INV_X01__1120.lock"
-        p.write_text(json.dumps({"owner": "otherhost#1", "time": time.time() - 99999}), encoding="utf-8")
-        ok4, _h4 = sl.try_acquire("INV_X01", "1120", ttl_s=10)
-        check("共享锁: 超过 TTL 的残留锁可被抢占", ok4)
-        sl.release("INV_X01", "1120")
-        # 释放别人的锁不会误删
-        p.write_text(json.dumps({"owner": "otherhost#2", "time": time.time()}), encoding="utf-8")
-        check("共享锁: 不会误删其它机器持有的锁", sl.release("INV_X01", "1120") is False and p.is_file())
-        p.unlink()
-    finally:
-        if old_env is None:
-            os.environ.pop("MIDEA_SHARED_LOCK_DIR", None)
-        else:
-            os.environ["MIDEA_SHARED_LOCK_DIR"] = old_env
-    ok_unconf, _ = sl.try_acquire("INV_X01", "1120")
-    check("共享锁: 未配置共享目录时直接放行（不阻塞本机）", ok_unconf is True)
-
-
 def test_logic_wiring():
     rs = inspect.getsource(rr)
     ps = inspect.getsource(pr)
@@ -199,9 +168,8 @@ def test_logic_wiring():
           and "_skip_material(bm, \"维护送货检验提示异常\")" in rs)
     check("逻辑: 多页命中自动续页（MAX_AUTO_PAGES / more_pages / continue）",
           "MAX_AUTO_PAGES" in rs and "more_pages = " in rs and "保留筛选直接继续处理该物料剩余行" in rs)
-    check("逻辑: 多机防重已接入（台账查重 + 共享锁）",
-          "delivery_already_submitted(org_code, bm" in rs and "shared_lock.try_acquire(org_code, bm)" in rs
-          and "shared_lock.release(org_code, bm)" in rs)
+    check("逻辑: 台账防重已接入（delivery_already_submitted）",
+          "delivery_already_submitted(org_code, bm" in rs and "shared_lock" not in rs)
     check("逻辑: 命令行失败清单仍保留（--retry-failed 相关路径未破坏）",
           "failures.clear(org_code, bm)" in rs and "failures.record(org_code, bm" in rs)
     check("逻辑: 并行协调器支持本轮跳过物料集合（is/mark/round_skipped_count）",
@@ -216,5 +184,4 @@ def test_v18_all():
     test_verify_form_refill_once()
     test_loop_wait_policy()
     test_ledger_mode_and_duplicate()
-    test_shared_lock()
     test_logic_wiring()

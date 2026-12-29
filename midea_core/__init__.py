@@ -32,7 +32,7 @@ _MODULE_NAMES = (
     "query", "history", "form", "ledger", "platform_items", "session", "session_coord",
     "runner", "parallel_run", "picker", "cli", "bootstrap", "account_ui", "about_dialog",
     "ui_clipboard", "diagnostics", "editor_archive", "editor_export", "doctor", "failures",
-    "progress_ui", "ledger_ui", "settings_ui", "update_check", "picker_links",
+    "progress_ui", "ledger_ui", "settings_ui", "picker_links",
 )
 
 __all__ = list(_MODULE_NAMES)

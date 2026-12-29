@@ -11,7 +11,7 @@ from selftest_parts.common import TMP, check, mi_cli
 
 from midea_core import (console as mi_console, doctor as mi_doctor, failures as mi_failures,
                         ledger_ui as mi_ledger_ui, progress_ui as mi_progress_ui,
-                        settings_ui as mi_settings_ui, update_check as mi_update_check)
+                        settings_ui as mi_settings_ui)
 
 
 def _temp_dir(name):
@@ -178,34 +178,11 @@ def test_ledger_ui():
     check("台账: 文件不存在返回空列表", mi_ledger_ui.read_ledger(tmp / "nope.csv") == [])
 
 
-def test_update_check():
-    check("更新检查: 版本号解析", mi_update_check.parse_version("2026.12.25.1") == (2026, 12, 25, 1)
-          and mi_update_check.parse_version("abc") == ())
-    check("更新检查: 版本比较（缺段补零）", mi_update_check.is_newer("2026.12.25", "2026.12.24.15")
-          and not mi_update_check.is_newer("2026.12.24.15", "2026.12.24.15")
-          and not mi_update_check.is_newer("2026.12.24.1", "2026.12.24.15"))
-
-    tmp = _temp_dir("update")
-    (tmp / "update.json").write_text(json.dumps({"version": "2099.1.1", "url": "\\\\share\\x.exe",
-                                                 "notes": "测试更新"}), encoding="utf-8")
-    res = mi_update_check.check_update(str(tmp), current="2026.12.24.15")
-    check("更新检查: 目录内 update.json 识别到新版本",
-          res["ok"] and res["newer"] and res["latest"] == "2099.1.1" and "测试更新" in res["message"], str(res))
-
-    (tmp / "VERSION").write_text("2000.1.1\n", encoding="utf-8")
-    res2 = mi_update_check.check_update(str(tmp / "VERSION"), current="2026.12.24.15")
-    check("更新检查: 纯版本号文件判定为已是最新", res2["ok"] and not res2["newer"] and "最新" in res2["message"], str(res2))
-    res3 = mi_update_check.check_update(str(tmp / "missing.json"), current="2026.12.24.15")
-    check("更新检查: 源不存在返回失败说明而不抛异常", res3["ok"] is False and "检查更新失败" in res3["message"], str(res3))
-    res4 = mi_update_check.check_update("", current="2026.12.24.15")
-    check("更新检查: 未配置更新源有明确提示", res4["ok"] is False and "更新源" in res4["message"], str(res4))
-
-
 def test_settings_ui():
     clean, errs = mi_settings_ui.validate_settings(" 张三", "01P06")
     check("全局设置: 检验员首尾空白被判非法", errs and "检验员" in errs[0], str(errs))
-    clean, errs = mi_settings_ui.validate_settings("张三", "01P06", "")
-    check("全局设置: 合法值通过校验", not errs and clean[:2] == ("张三", "01P06"), str((clean, errs)))
+    clean, errs = mi_settings_ui.validate_settings("张三", "01P06")
+    check("全局设置: 合法值通过校验", not errs and clean == ("张三", "01P06"), str((clean, errs)))
     _, errs = mi_settings_ui.validate_settings("张三", "批 次")
     check("全局设置: 批次后缀非法字符被拒", any("批次后缀" in e for e in errs), str(errs))
 
@@ -219,16 +196,14 @@ def test_settings_ui():
     try:
         mi_config.SPEC_PATH = spec
         mi_config.paths.SPEC_PATH = spec
-        ok, msg = mi_settings_ui.save_settings("张三", "A1B2", "\\\\share\\update")
+        ok, msg = mi_settings_ui.save_settings("张三", "A1B2")
         check("全局设置: 保存写回 material_specs.json 并刷新缓存", ok, msg)
         doc = json.loads(spec.read_text(encoding="utf-8"))
         st = doc.get("settings") or {}
-        check("全局设置: 写入 inspector/batch_suffix/update_source 三项",
-              st.get("inspector") == "张三" and st.get("batch_suffix") == "A1B2"
-              and st.get("update_source") == "\\\\share\\update", str(st))
-        ok2, _msg2 = mi_settings_ui.save_settings("李四", "X9", "")
-        doc2 = json.loads(spec.read_text(encoding="utf-8"))
-        check("全局设置: 清空更新源时移除字段", ok2 and "update_source" not in (doc2.get("settings") or {}), str(doc2.get("settings")))
+        check("全局设置: 写入 inspector/batch_suffix 两项",
+              st.get("inspector") == "张三" and st.get("batch_suffix") == "A1B2", str(st))
+        ok2, _msg2 = mi_settings_ui.save_settings("李四", "X9")
+        check("全局设置: 二次保存成功", ok2)
         cur = mi_settings_ui.read_current_settings()
         check("全局设置: 当前值读取到最新保存", cur["inspector"] == "李四" and cur["batch_suffix"] == "X9", str(cur))
     finally:
@@ -238,8 +213,7 @@ def test_settings_ui():
 def test_cli_flags_and_diagnostics():
     ap = mi_cli._build_arg_parser()
     for flag, attr in (("--doctor", "doctor"), ("--doctor-item", "doctor_item"), ("--doctor-result", "doctor_result"),
-                       ("--retry-failed", "retry_failed"), ("--clear-failed", "clear_failed"),
-                       ("--check-update", "check_update")):
+                       ("--retry-failed", "retry_failed"), ("--clear-failed", "clear_failed")):
         args, _unknown = ap.parse_known_args([flag] if attr in ("doctor", "retry_failed", "clear_failed")
                                              else [flag, "x"])
         check(f"命令行: 参数 {flag} 可解析并落在 args.{attr}", hasattr(args, attr))
@@ -266,6 +240,5 @@ def test_v17_all():
     test_failures()
     test_progress_and_notify()
     test_ledger_ui()
-    test_update_check()
     test_settings_ui()
     test_cli_flags_and_diagnostics()

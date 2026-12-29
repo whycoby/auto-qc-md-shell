@@ -415,26 +415,16 @@ def one_order(page, cap, org_code, mats, dry_run, set_name="", hs_skipped=None, 
                 _release_claim()
                 goto_query(page, org_code)
                 return "continue", None
-        from . import shared_lock
-        lock_ok, lock_holder = shared_lock.try_acquire(org_code, bm)
-        if not lock_ok:
-            log(f"物料 {bm} 正由其它机器/进程处理中（{lock_holder}），本轮跳过该物料（多机防重）")
-            _mark_round_skipped(bm)
-            _release_claim()
-            goto_query(page, org_code)
-            return "continue", None
         t_fill = time.perf_counter()
         try:
             result = fill_form(page, spec, dry_run=dry_run, submit=not dry_run)
         except HsInspectionRedirect as exc:
-            shared_lock.release(org_code, bm)
             log(f"物料 {bm} 填表过程中页面跳转到「HS检验管理」（{exc}），返回筛选页并跳过该物料，继续本组织下一个物料")
             _mark_hs_skipped(bm)
             goto_query(page, org_code)
             _release_claim()
             return "continue", None
         except Exception as exc:
-            shared_lock.release(org_code, bm)
             if is_hs_inspection_page(page):
                 log(f"物料 {bm} 填表过程中页面跳转到「HS检验管理」（{type(exc).__name__}: {str(exc)[:80]}），返回筛选页并跳过该物料，继续本组织下一个物料")
                 _mark_hs_skipped(bm)
@@ -444,7 +434,6 @@ def one_order(page, cap, org_code, mats, dry_run, set_name="", hs_skipped=None, 
             log(f"物料 {bm} 填表/校验失败（{type(exc).__name__}: {str(exc)[:120]}），跳过该物料继续本组织下一个")
             _skip_material(bm, f"填表/校验失败: {type(exc).__name__}: {str(exc)[:120]}")
             return "continue", None
-        shared_lock.release(org_code, bm)
         # 兜底：提交完成后页面被平台带到「HS检验管理」也按跳转处理，回筛选页继续本组织下一个物料，
         # 不能当成已成功处理一单（否则 --max=1 时会直接切到下一个库存组织）
         if is_hs_inspection_page(page):

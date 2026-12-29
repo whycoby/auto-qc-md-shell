@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """启动界面的「全局设置」输入条（样式与「平台账号」条一致）。
 
-检验员 / 批次后缀 / 更新源 / 共享锁目录 直接显示在启动界面「平台账号」下方，
+检验员 / 批次后缀 直接显示在启动界面「平台账号」下方，
 点「保存设置」写回 material_specs.json 顶层 settings（校验与备份复用 settings_ui）。
 """
 from __future__ import annotations
@@ -12,7 +12,7 @@ from .account_bar import DEFAULT_PALETTE
 
 
 class SettingsBar:
-    """全局设置输入条：检验员 / 批次后缀 / 更新源 / 共享锁目录 + 保存设置 + 状态文字。"""
+    """全局设置输入条：检验员 / 批次后缀 + 保存设置 + 状态文字。"""
 
     def __init__(self, root, parent, fam, palette=None, on_saved=None, padx=0, pady=(0, 4)):
         self.root = root
@@ -58,10 +58,8 @@ class SettingsBar:
         tk.Label(inner, text="全局设置", bg=p["card"], fg=p["ink"], font=(fam, 9, "bold")).pack(side="left")
         tk.Label(inner, text="填表参数", bg=p["card"], fg=p["muted"], font=(fam, 8)).pack(side="left", padx=(6, 10))
 
-        self.inspector_var, self.inspector_entry = self._field(inner, "检验员", 8)
-        self.suffix_var, self.suffix_entry = self._field(inner, "批次后缀", 6)
-        self.update_var, self.update_entry = self._field(inner, "更新源", 12)
-        self.lock_var, self.lock_entry = self._field(inner, "共享锁目录", 12)
+        self.inspector_var, self.inspector_entry = self._field(inner, "检验员", 10)
+        self.suffix_var, self.suffix_entry = self._field(inner, "批次后缀", 8)
 
         self.save_btn = tk.Button(
             inner, text="保存设置", command=self.save,
@@ -80,17 +78,13 @@ class SettingsBar:
         cur = settings_ui.read_current_settings()
         self.inspector_var.set(cur["inspector"])
         self.suffix_var.set(cur["batch_suffix"])
-        self.update_var.set(cur["update_source"])
-        self.lock_var.set(cur["shared_lock_dir"])
         self.status_lbl.config(text="已读取 material_specs.json", fg=self.pal["muted"])
         return cur
 
     def save(self):
         """校验并保存设置到 material_specs.json，成功返回 True。"""
         from . import settings_ui
-        ok, msg = settings_ui.save_settings(
-            self.inspector_var.get(), self.suffix_var.get(),
-            self.update_var.get(), self.lock_var.get())
+        ok, msg = settings_ui.save_settings(self.inspector_var.get(), self.suffix_var.get())
         if not ok:
             self.status_lbl.config(text=msg, fg=self.pal["danger"])
             return False
