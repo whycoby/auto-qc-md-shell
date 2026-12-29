@@ -10,6 +10,7 @@ from collections import OrderedDict
 from . import config as config_mod
 from . import paths
 from . import account_bar
+from . import settings_bar
 from .browser import _cdp_alive, find_chrome
 from .config import (CONFIG_LOAD_ERRORS, load_config, org_display, parse_org_list,
                      picker_catalog, spec_stats_text)
@@ -472,7 +473,7 @@ class _OrgPickerUI:
             tk.Label(hright, textvariable=self.stats_var, bg=PK_BG, fg=PK_MUTED, font=(fam, 8)).pack(anchor="e", pady=(4, 0))
             links_row = tk.Frame(hright, bg=PK_BG)
             links_row.pack(anchor="e", pady=(2, 0))
-            for txt, cmd in (("全局设置", self.on_edit_settings), ("台账查看", self.on_view_ledger),
+            for txt, cmd in (("台账查看", self.on_view_ledger),
                              ("关于 / 诊断", self.on_about)):
                 tk.Button(
                     links_row, text=txt, command=cmd,
@@ -499,10 +500,28 @@ class _OrgPickerUI:
                                                   padx=26, pady=(0, 4))
         self.acct_var = self.account_bar.user_var
         self.refresh_account_label()
+        # 全局设置：条状输入（检验员/批次后缀/更新源/共享锁目录），样式与平台账号条一致
+        self.settings_bar = settings_bar.SettingsBar(root, root, fam, on_saved=self._on_settings_saved,
+                                                     padx=26, pady=(0, 4))
 
     def _on_account_saved(self, note):
         self.refresh_preflight_warnings()
         log(note)
+
+    def _on_settings_saved(self, note):
+        log(note)
+        try:
+            self._refresh_from_config()
+        except Exception:
+            pass
+
+    def refresh_settings_bar(self):
+        """重新从 material_specs.json 读取 settings 到输入条（配置刷新/返回启动界面时调用）。"""
+        try:
+            if getattr(self, "settings_bar", None) is not None:
+                self.settings_bar.refresh()
+        except Exception:
+            pass
 
     def refresh_account_label(self):
         """重新从 credentials.json 读取账号到输入条（配置刷新/返回启动界面时调用）。"""
@@ -889,6 +908,7 @@ class _OrgPickerUI:
             credentials_mod.reload_credentials()
         except Exception:
             pass
+        self.refresh_settings_bar()
         self.refresh_preflight_warnings()
         log(f"规格表已刷新：{spec_stats_text(self.config)}；已保留勾选 {kept} 个组织")
         return True

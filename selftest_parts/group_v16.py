@@ -222,7 +222,7 @@ def test_v16_review_c_fixes():
           and "保存账号" not in se_src and "acct_user_entry" not in se_src)
     picker_src = "\n".join(
         (HERE / "midea_core" / name).read_text(encoding="utf-8")
-        for name in ("picker.py", "picker_ui.py")
+        for name in ("picker.py", "picker_ui.py", "settings_bar.py")
     )
     check("全局设置只保留启动界面一个入口（编辑器不再重复提供）",
           "全局设置…" not in se_src and "_on_edit_settings" not in se_src
