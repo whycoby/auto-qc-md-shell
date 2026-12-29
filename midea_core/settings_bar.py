@@ -35,7 +35,7 @@ class SettingsBar:
             bg=p["card_alt"], fg=p["ink"], insertbackground=p["ink"], font=(self.fam, 9),
             highlightthickness=1, highlightbackground=p["border"], highlightcolor=p["accent"],
         )
-        entry.pack(side="left", padx=(6, 12), ipady=3)
+        entry.pack(side="left", padx=(4, 8), ipady=3)
         entry.bind("<Return>", lambda _e: self.save())
         return entry
 
@@ -52,28 +52,25 @@ class SettingsBar:
         card = tk.Frame(parent, bg=p["card"], highlightthickness=1, highlightbackground=p["border"])
         card.pack(fill="x", padx=self._padx, pady=self._pady)
         self.card = card
-        row1 = tk.Frame(card, bg=p["card"])
-        row1.pack(fill="x", padx=10, pady=(5, 2))
-        row2 = tk.Frame(card, bg=p["card"])
-        row2.pack(fill="x", padx=10, pady=(0, 5))
+        inner = tk.Frame(card, bg=p["card"])
+        inner.pack(fill="x", padx=10, pady=5)
 
-        tk.Label(row1, text="全局设置", bg=p["card"], fg=p["ink"], font=(fam, 9, "bold")).pack(side="left")
-        tk.Label(row1, text="填表参数", bg=p["card"], fg=p["muted"], font=(fam, 8)).pack(side="left", padx=(6, 12))
+        tk.Label(inner, text="全局设置", bg=p["card"], fg=p["ink"], font=(fam, 9, "bold")).pack(side="left")
+        tk.Label(inner, text="填表参数", bg=p["card"], fg=p["muted"], font=(fam, 8)).pack(side="left", padx=(6, 10))
 
-        self.inspector_var, self.inspector_entry = self._field(row1, "检验员", 10)
-        self.suffix_var, self.suffix_entry = self._field(row1, "批次后缀", 8)
-        self.update_var, self.update_entry = self._field(row1, "更新源", 14)
+        self.inspector_var, self.inspector_entry = self._field(inner, "检验员", 8)
+        self.suffix_var, self.suffix_entry = self._field(inner, "批次后缀", 6)
+        self.update_var, self.update_entry = self._field(inner, "更新源", 12)
+        self.lock_var, self.lock_entry = self._field(inner, "共享锁目录", 12)
 
         self.save_btn = tk.Button(
-            row1, text="保存设置", command=self.save,
+            inner, text="保存设置", command=self.save,
             bg=p["accent"], fg="#ffffff", activebackground=p["accent_hover"], activeforeground="#ffffff",
             relief="flat", bd=0, padx=10, pady=3, font=(fam, 9, "bold"), cursor="hand2",
         )
         self.save_btn.pack(side="left")
-
-        self.lock_var, self.lock_entry = self._field(row2, "共享锁目录", 24)
-        self.status_lbl = tk.Label(row2, text="", bg=p["card"], fg=p["muted"], font=(fam, 8), anchor="e")
-        self.status_lbl.pack(side="right", padx=(10, 0))
+        self.status_lbl = tk.Label(inner, text="", bg=p["card"], fg=p["muted"], font=(fam, 8), anchor="e")
+        self.status_lbl.pack(side="right", padx=(6, 0))
 
     # ---------------- 读取 / 保存
 
