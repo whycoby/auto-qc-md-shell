@@ -1,0 +1,11 @@
+# 单文件版升级时保留本机已有文件的规则（每行一条，相对释放目录，支持 * 和 ? 通配符，# 开头为注释）
+# 以后新增用户会修改/积累的数据文件，只需在这里加一行并重新打包 payload，无需改 Launcher.cs
+material_specs.json
+credentials.json
+platform_items.json
+ledger.csv
+failed_items.json
+*.local.json
+*.user.json
+userdata/*
+logs/*

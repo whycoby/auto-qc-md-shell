@@ -1,0 +1,51 @@
+【美的送货检验自动填表 · 新手三步】
+
+【单文件版用户】把「美的平台自动填质检报告-单文件.exe」和「material_specs.json」两个文件放在
+  同一个普通文件夹里，直接双击 exe 即可：
+  · 首次自动把运行文件释放到本机 %LOCALAPPDATA%\MideaInspection 并启动；
+  · 物料填表数据 material_specs.json 放在 exe 同目录（外置），以后点「编辑规格表」保存会直接修改它；
+    如果只拷了 exe，首次启动也会在 exe 同目录自动生成一份默认规格；
+  · 异机迁移/换电脑：只需拷贝「单文件 exe + 同目录 material_specs.json」两个文件；
+    从旧单文件版升级时，启动器会自动把旧版释放目录里改过的规格复制到 exe 同目录（不覆盖已有外部文件）；
+  · 登录凭据 credentials.json、台账、Chrome 登录态仍保存在 %LOCALAPPDATA%\MideaInspection，升级只换 exe 不会丢。
+  下面第 1~3 步照常操作即可（第 2 步双击这个单文件 exe）。
+
+第 1 步：确认本机装了 Google Chrome 浏览器
+  · 没有的话先安装：https://www.google.com/chrome/ （装完不用改任何设置）
+  · 本工具已自带运行环境，不需要安装 Python。
+
+第 2 步：双击本文件夹里的 midea_inspection.exe
+  · 会弹出「美的送货检验 · 选择运行方式」窗口（不会先弹黑框）。
+  · 第一次打开会花几秒自动启动 Chrome，属正常现象。
+
+第 3 步：在窗口里
+  1) 选运行模式：第一次建议先用「干跑模式」（只填表、不提交）；
+  2) 选「每个组织处理数量」（默认 1 单即可）；
+  3) 需要更快时可改「并行标签页」（默认 1 串行，最多 10；小白建议先用默认 1，
+     熟悉后再开 2–3 个，同一 Chrome 会自动共享一次登录并并行处理）；
+  4) 勾选要运行的库存组织；
+  5) 点底部「开始运行」，弹出的黑色日志窗口会显示进度，等它跑完即可。
+  · 正式模式还可以勾选「挂机模式（循环运行至手动停止）」：一轮处理完会自动继续，
+    没有新单时每 30 秒自动再查；要停止时，在那个黑色日志窗口按 Ctrl+C，或直接关闭日志窗口。
+    挂机模式同样支持并行标签页，会复用这组标签页持续循环。
+  · 规格编辑器里的「拉取未存档 / 刷新过期」选择并行标签页后，先跑完的标签页会自动帮着做
+    其它标签页还没开始的物料，不会提前空闲退出。
+
+注意：
+  · 文件夹版：整个文件夹必须一起拷贝（exe、midea_inspection.py、midea_core 文件夹、spec_editor.py、
+    editor_core.py、editor_core_validate.py、editor_core_config.py、editor_batch.py、editor_dialogs.py、
+    editor_dialogs_base.py、editor_dialogs_material.py、editor_dialogs_org.py、editor_dialogs_set.py、
+    editor_items_panel.py、editor_items_panel_ui.py、editor_items_panel_fetch.py、editor_items_panel_batch.py、
+    editor_items_panel_tools.py、editor_app.py、editor_app_ui.py、editor_app_left.py、editor_app_materials.py、
+    editor_app_rows.py、editor_app_io.py、gsc_common.py、material_specs.json、credentials.json 一个都不能少）；
+    单文件版：只需拷贝「单文件 exe + 同目录 material_specs.json」。不要放在 C:\Program Files 下，
+    放在 D:\美的平台自动填质检报告 这类普通可写目录即可。
+  · 需要连公司内网或 VPN 才能访问 gsc.midea.com。
+  · 账号密码已配在 credentials.json 里，一般不用动；要换账号，可在启动界面顶部「平台账号」
+    输入条里修改后点「保存账号」，或用记事本打开 credentials.json，把 "username" 和
+    "password" 改成新的账号密码，保存即可。
+  · 把文件夹拷到别的电脑前，请确认 credentials.json 是明文（{"username":"账号","password":"密码"}）；
+    如果在本机执行过 --encrypt-credentials，换电脑后密码解不开，启动窗口标题下方会显示「提示：…」，
+    按提示把文件改回明文，或在新电脑重新执行 midea_inspection.exe --encrypt-credentials。
+  · 旧电脑的 .chrome-bot 文件夹、ledger.csv 不用拷，新电脑首次运行会自动生成。
+  · 详细说明见 使用说明.txt。

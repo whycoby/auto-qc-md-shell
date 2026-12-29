@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# 虚拟环境 / 构建输出
+.venv/
+venv/
+env/
+build/
+dist/
+*.spec
+*.egg-info/
+
+# 本机运行数据与凭据（绝不提交）
+credentials.json
+.chrome-bot/
+logs/
+ledger.csv
+platform_items.json
+*.local.json
+*.user.json
+userdata/
+material_specs.json
+material_specs.json.bak
+material_specs.json.bak-*
+ui_state.json
+
+# 临时文件
+*.tmp
+*.log
+~$*
+.DS_Store
+Thumbs.db
+
+# 编辑器
+.idea/
+.vscode/
