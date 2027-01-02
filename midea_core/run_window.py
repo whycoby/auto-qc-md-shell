@@ -13,6 +13,16 @@ from datetime import datetime
 from pathlib import Path
 
 
+def open_local_path(path):
+    """用系统默认程序打开本地文件；成功返回 None，失败返回错误说明。"""
+    try:
+        import os
+        os.startfile(str(path))
+        return None
+    except Exception as exc:
+        return f"{type(exc).__name__}: {exc}"
+
+
 def _fmt_elapsed(sec):
     sec = max(0, int(sec))
     h, rem = divmod(sec, 3600)
@@ -123,6 +133,7 @@ class RunWindowHandle:
         self._closed = threading.Event()
         self._done = threading.Event()
         self.thread = None
+        self.exported_path = None   # 最近一次导出的文件路径（窗口线程写入）
 
     def push_log(self, line):
         self._q.put(("log", line))
@@ -138,6 +149,10 @@ class RunWindowHandle:
 
     def is_done(self):
         return self._done.is_set()
+
+    def request_export(self, path=None):
+        """请窗口线程导出本轮结果（path 为空时弹出保存对话框）。"""
+        self._q.put(("export", path))
 
     def is_closed(self):
         return self._closed.is_set()
@@ -249,7 +264,7 @@ def _build_window(tk, h, mode_text, log_path):
     note.pack(side="left")
     state = {"summary": {"start": f"{h.start_dt:%Y-%m-%d %H:%M:%S}", "end": "", "elapsed": "0:00",
                          "mode": mode_text, "submitted": 0, "skipped": 0, "failed": 0, "by_org": {}},
-             "done": False}
+             "done": False, "export_path": None}
 
     def _refresh_summary(summary=None):
         s = state["summary"]
@@ -262,7 +277,7 @@ def _build_window(tk, h, mode_text, log_path):
         by_org = s.get("by_org") or {}
         orgs_lbl.config(text="  ·  ".join(f"{_org_name(o)}  {n} 单" for o, n in by_org.items()) if by_org else "按组织统计：暂无提交")
 
-    def _export():
+    def _export(path=None):
         rows, summ = collect_run_results(h.start_dt)
         s = dict(state["summary"])
         s.update(summ)
@@ -271,25 +286,37 @@ def _build_window(tk, h, mode_text, log_path):
         if not s.get("elapsed"):
             s["elapsed"] = _fmt_elapsed((datetime.now() - h.start_dt).total_seconds())
         try:
-            from tkinter import filedialog
-            default = f"运行报告_{datetime.now():%Y%m%d_%H%M%S}.xlsx"
-            fn = filedialog.asksaveasfilename(parent=root, title="导出本轮结果 Excel", defaultextension=".xlsx",
-                                              initialfile=default, filetypes=[("Excel 工作簿", "*.xlsx")])
-            if not fn:
-                return
+            if path:
+                fn = str(path)
+            else:
+                from tkinter import filedialog
+                default = f"运行报告_{datetime.now():%Y%m%d_%H%M%S}.xlsx"
+                fn = filedialog.asksaveasfilename(parent=root, title="导出本轮结果 Excel", defaultextension=".xlsx",
+                                                  initialfile=default, filetypes=[("Excel 工作簿", "*.xlsx")])
+                if not fn:
+                    return
             out = export_run_report_xlsx(fn, s, rows)
-            note.config(text=f"已导出：{Path(out).name}（{len(rows)} 条明细）", fg=ui_kit.SUCCESS)
+            state["export_path"] = str(out)
+            h.exported_path = str(out)
+            note.config(text=f"已导出：{Path(out).name}（{len(rows)} 条明细）· 点击打开", fg=ui_kit.SUCCESS,
+                        cursor="hand2")
         except Exception as exc:
-            note.config(text=f"导出失败：{type(exc).__name__}: {exc}", fg=ui_kit.DANGER)
+            note.config(text=f"导出失败：{type(exc).__name__}: {exc}", fg=ui_kit.DANGER, cursor="")
+
+    def _open_export(_e=None):
+        p = state.get("export_path")
+        if not p:
+            return
+        err = open_local_path(p)
+        if err:
+            note.config(text=f"无法打开：{Path(p).name}（{err}）", fg=ui_kit.DANGER, cursor="")
+
+    note.bind("<Button-1>", _open_export)
 
     def _open_log():
-        try:
-            import os
-            p = Path(log_path or log_file_path())
-            if p.is_file():
-                os.startfile(str(p))
-        except Exception:
-            pass
+        p = Path(log_path or log_file_path())
+        if p.is_file():
+            open_local_path(p)
 
     def _destroy_and_exit(code=None):
         try:
@@ -342,8 +369,11 @@ def _build_window(tk, h, mode_text, log_path):
                     state["done"] = True
                     badge.config(text="已完成", bg="#E3F5E9", fg="#1B7F3B")
                     export_btn.config(state="normal")
-                    note.config(text=f"本轮结束 · 结果已写入台账（{datetime.now():%H:%M:%S}）", fg=ui_kit.MUTED)
+                    note.config(text=f"本轮结束 · 结果已写入台账（{datetime.now():%H:%M:%S}）", fg=ui_kit.MUTED,
+                                cursor="")
                     _refresh_summary()
+                elif kind == "export":
+                    _export(payload)
                 elif kind == "close":
                     _destroy_and_exit()
                     return

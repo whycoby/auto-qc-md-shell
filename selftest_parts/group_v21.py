@@ -201,6 +201,29 @@ def test_mode_text_and_wiring():
             mi_console.remove_log_sink(fake.push_log)
 
 
+def test_export_open_click():
+    rw = mi_run_window
+    calls = []
+    old_start = os.startfile
+    try:
+        os.startfile = lambda p: calls.append(p)
+        check("open_local_path 成功返回 None 并调用系统打开",
+              rw.open_local_path(r"C:\tmp\a.xlsx") is None and calls == [r"C:\tmp\a.xlsx"], str(calls))
+
+        def _boom(_p):
+            raise OSError("no file")
+
+        os.startfile = _boom
+        err = rw.open_local_path(r"C:\tmp\missing.xlsx")
+        check("open_local_path 失败返回错误说明", isinstance(err, str) and "OSError" in err, str(err))
+    finally:
+        os.startfile = old_start
+    src = inspect.getsource(rw._build_window)
+    check("导出成功提示可点击打开文件（绑定点击 + hand2 光标 + 记录导出路径）",
+          'note.bind("<Button-1>", _open_export)' in src and 'cursor="hand2"' in src
+          and 'state["export_path"] = str(out)' in src and "· 点击打开" in src)
+
+
 def test_real_run_window_smoke():
     try:
         import tkinter as tk
@@ -225,6 +248,18 @@ def test_real_run_window_smoke():
         h.finish({"end": "2026-12-26 10:00:05", "elapsed": "0:05", "submitted": 2, "skipped": 1, "failed": 0})
         time.sleep(0.6)
         check("运行完成后窗口不自动退出（等待用户关闭）", not h.is_closed())
+        tmp_xlsx = os.path.join(tempfile.gettempdir(), "midea_rw_export_test.xlsx")
+        if os.path.exists(tmp_xlsx):
+            os.remove(tmp_xlsx)
+        h.request_export(tmp_xlsx)
+        deadline = time.time() + 5
+        while time.time() < deadline and not h.exported_path:
+            time.sleep(0.1)
+        check("完成后导出本轮结果并记录路径（提示可点击打开）",
+              h.exported_path == tmp_xlsx and os.path.isfile(tmp_xlsx) and os.path.getsize(tmp_xlsx) > 1000,
+              str(h.exported_path))
+        if os.path.exists(tmp_xlsx):
+            os.remove(tmp_xlsx)
         h.close()
         check("close() 后窗口销毁并通知主线程", h.wait_closed(5) and h.is_closed())
         if h.thread is not None:
@@ -240,4 +275,5 @@ def test_v21_all():
     test_run_window_helpers()
     test_log_sink_and_handle()
     test_mode_text_and_wiring()
+    test_export_open_click()
     test_real_run_window_smoke()
