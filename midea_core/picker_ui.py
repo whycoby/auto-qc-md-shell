@@ -63,7 +63,7 @@ PK_DRY_FG, PK_DRY_BG, PK_DRY_BORDER = ui_kit.SUCCESS, "#E8F7EC", "#B7E4C3"
 MODE_STYLES = OrderedDict([
     ("live", ("正式模式", "填表并提交，数据写入平台", "正式模式 · 会点提交",
               PK_LIVE_FG, PK_LIVE_BG, PK_LIVE_BORDER, PK_LIVE_BTN, PK_LIVE_BTN_HOVER, "正式模式 · 填表并提交（写入平台）")),
-    ("dry", ("干跑模式", "只填表不提交，固定 1 单", "干跑模式 · 只填表不提交",
+    ("dry", ("干跑模式", "只填表不提交", "干跑模式 · 只填表不提交",
              PK_DRY_FG, PK_DRY_BG, PK_DRY_BORDER, PK_BLUE, PK_BLUE_HOVER, "干跑模式 · 只填表，不提交")),
     ("fill", ("调试填表", "只勾 1 个组织，输入物料编码后打开检验表填值", "调试填表 · 不提交",
               PK_DRY_FG, PK_DRY_BG, PK_DRY_BORDER, PK_BLUE, PK_BLUE_HOVER, "调试填表 · 指定物料，只填不提交")),
@@ -186,7 +186,7 @@ class _OrgPickerUI:
     def _build_footer(self):
         root, fam = self.root, self.fam
         card = ui_kit.RoundedCard(root, fill=ui_kit.CARD, outer_bg=ui_kit.BG, padx=14, pady=10)
-        card.pack(side="bottom", fill="x", padx=24, pady=(6, 14))
+        card.pack(side="bottom", fill="x", padx=24, pady=(4, 10))
         foot_in = card.body
         left_box = tk.Frame(foot_in, bg=ui_kit.CARD)
         left_box.pack(side="left")
@@ -443,7 +443,7 @@ class _OrgPickerUI:
     def _build_header(self):
         root, fam, W = self.root, self.fam, self.W
         header = tk.Frame(root, bg=ui_kit.BG)
-        header.pack(fill="x", padx=24, pady=(14, 8))
+        header.pack(fill="x", padx=24, pady=(10, 6))
         self.stats_var = tk.StringVar(master=root, value=(spec_stats_text(self.config) if self.interactive else ""))
         self.header_sub_var = tk.StringVar(master=root, value=self.header_sub_text())
         if self.interactive:
@@ -462,15 +462,17 @@ class _OrgPickerUI:
                     links_row, txt, cmd, variant="ghost",
                     font=(fam, ui_kit.F_CAPTION), outer_bg=ui_kit.BG, padx=8, pady=4,
                 ).pack(side="left")
-        tk.Label(header, text="美的 GSC · 送货单打印及质检录入", bg=ui_kit.BG, fg=ui_kit.MUTED,
-                 font=(fam, ui_kit.F_CAPTION)).pack(anchor="w")
+        eyebrow = tk.Frame(header, bg=ui_kit.BG)
+        eyebrow.pack(fill="x")
+        tk.Label(eyebrow, text="美的 GSC · 送货单打印及质检录入", bg=ui_kit.BG, fg=ui_kit.MUTED,
+                 font=(fam, ui_kit.F_CAPTION)).pack(side="left")
+        if self.interactive:
+            tk.Label(eyebrow, textvariable=self.stats_var, bg=ui_kit.BG, fg=ui_kit.MUTED,
+                     font=(fam, ui_kit.F_CAPTION)).pack(side="right")
         tk.Label(header, text="选择运行方式与库存组织" if self.interactive else "选择本次运行的库存组织",
                  bg=ui_kit.BG, fg=ui_kit.INK, font=(fam, ui_kit.F_TITLE, "bold")).pack(anchor="w", pady=(2, 2))
         tk.Label(header, bg=ui_kit.BG, fg=ui_kit.MUTED, font=(fam, ui_kit.F_BODY), justify="left",
                  wraplength=(W - 220 if self.interactive else W - 56), textvariable=self.header_sub_var).pack(anchor="w")
-        if self.interactive:
-            tk.Label(header, textvariable=self.stats_var, bg=ui_kit.BG, fg=ui_kit.MUTED,
-                     font=(fam, ui_kit.F_CAPTION)).pack(anchor="w", pady=(4, 0))
         if (not self.interactive) and self.fill_only:
             tk.Label(
                 header, bg=ui_kit.BG, fg=ui_kit.ACCENT, font=(fam, ui_kit.F_BODY, "bold"), justify="left", wraplength=W - 56,
@@ -482,12 +484,12 @@ class _OrgPickerUI:
         self.refresh_preflight_warnings()
         # 平台账号：条状输入（用户名/密码/显示/加密保存/保存账号），与下方白底卡片同宽对齐
         self.account_bar = account_bar.AccountBar(root, root, fam, on_saved=self._on_account_saved,
-                                                  padx=24, pady=(0, 6))
+                                                  padx=24, pady=(0, 4))
         self.acct_var = self.account_bar.user_var
         self.refresh_account_label()
         # 全局设置：条状输入（检验员/批次后缀），样式与平台账号条一致
         self.settings_bar = settings_bar.SettingsBar(root, root, fam, on_saved=self._on_settings_saved,
-                                                     padx=24, pady=(0, 6))
+                                                     padx=24, pady=(0, 4))
 
     def _on_account_saved(self, note):
         self.refresh_preflight_warnings()
@@ -553,7 +555,7 @@ class _OrgPickerUI:
     def _build_params(self):
         root, fam = self.root, self.fam
         params = tk.Frame(root, bg=ui_kit.BG)
-        params.pack(fill="x", padx=24, pady=(0, 8))
+        params.pack(fill="x", padx=24, pady=(0, 4))
         for ci in range(3):
             params.columnconfigure(ci, weight=1, uniform="param")
         if self.interactive:
@@ -569,7 +571,7 @@ class _OrgPickerUI:
             )
             self.mode_seg.pack(fill="x", pady=(0, 8))
             tk.Label(mb, textvariable=self.mode_desc_var, bg=ui_kit.CARD, fg=ui_kit.MUTED,
-                     font=(fam, ui_kit.F_CAPTION), justify="left", wraplength=230, anchor="w").pack(anchor="w")
+                     font=(fam, ui_kit.F_CAPTION), justify="left", wraplength=260, anchor="w").pack(anchor="w")
             # 挂机模式：只在正式模式（正式提交）下可切换；循环运行直到手动停止或关闭软件
             loop_row = tk.Frame(mb, bg=ui_kit.CARD)
             loop_row.pack(fill="x", pady=(8, 0))
@@ -664,7 +666,7 @@ class _OrgPickerUI:
     def _build_search(self):
         root, fam = self.root, self.fam
         search_row = tk.Frame(root, bg=ui_kit.BG)
-        search_row.pack(fill="x", padx=24, pady=(0, 8))
+        search_row.pack(fill="x", padx=24, pady=(0, 4))
         self.search_var = tk.StringVar(master=root, value="")
         self.search_entry = ui_kit.FilledEntry(search_row, textvariable=self.search_var, height=32,
                                                outer_bg=ui_kit.BG, fill=ui_kit.CARD,
@@ -756,7 +758,7 @@ class _OrgPickerUI:
         self.foot_var = tk.StringVar(master=self.root, value=self._foot_text())
         tk.Label(self.root, textvariable=self.foot_var, bg=ui_kit.BG, fg=ui_kit.MUTED,
                  font=(self.fam, ui_kit.F_CAPTION), justify="left",
-                 anchor="w", wraplength=self.W - 56).pack(fill="x", padx=24, pady=(0, 6))
+                 anchor="w", wraplength=self.W - 56).pack(fill="x", padx=24, pady=(0, 4))
 
     def _on_list_canvas_cfg(self, e):
         try:
