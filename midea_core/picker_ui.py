@@ -87,6 +87,65 @@ def picker_preflight_warnings():
     return warns
 
 
+def _confirm_alert(root, fam, title, lines, ok_text="确定", cancel_text="取消"):
+    """Apple 风格确认弹窗（iOS alert）：圆角卡片 + 标题 + 说明行 + 胶囊按钮（左取消、右主按钮）。
+    返回 True（确定）/ False（取消）。"""
+    top = tk.Toplevel(root)
+    top.withdraw()
+    top.title("")
+    top.configure(bg=ui_kit.BG)
+    top.resizable(False, False)
+    try:
+        top.transient(root)
+    except Exception:
+        pass
+    card = ui_kit.RoundedCard(top, fill=ui_kit.CARD, outer_bg=ui_kit.BG, padx=20, pady=18)
+    card.pack(fill="both", expand=True)
+    body = card.body
+    tk.Label(body, text=title, bg=ui_kit.CARD, fg=ui_kit.INK,
+             font=(fam, ui_kit.F_SECTION + 2, "bold"), anchor="w", justify="left").pack(fill="x")
+    for ln in lines:
+        tk.Label(body, text=ln, bg=ui_kit.CARD, fg=ui_kit.TEXT2,
+                 font=(fam, ui_kit.F_BODY), anchor="w", justify="left", wraplength=380).pack(fill="x", pady=(8, 0))
+    btns = tk.Frame(body, bg=ui_kit.CARD)
+    btns.pack(fill="x", pady=(18, 0))
+    result = {"ok": False}
+
+    def _ok():
+        result["ok"] = True
+        top.destroy()
+
+    def _cancel():
+        top.destroy()
+
+    ui_kit.PillButton(btns, cancel_text, _cancel, variant="ghost",
+                      font=(fam, ui_kit.F_BODY), outer_bg=ui_kit.CARD, padx=14, pady=7).pack(side="left")
+    ui_kit.PillButton(btns, ok_text, _ok, variant="primary",
+                      font=(fam, ui_kit.F_BODY, "bold"), outer_bg=ui_kit.CARD, padx=16, pady=8).pack(side="right")
+    top.bind("<Escape>", lambda e: _cancel())
+    top.bind("<Return>", lambda e: _ok())
+    top.protocol("WM_DELETE_WINDOW", _cancel)
+    top.update_idletasks()
+    w, h = max(320, top.winfo_reqwidth()), top.winfo_reqheight()
+    try:
+        px, py = root.winfo_rootx(), root.winfo_rooty()
+        pw, ph = max(1, root.winfo_width()), max(1, root.winfo_height())
+        x = max(0, px + (pw - w) // 2)
+        y = max(0, py + (ph - h) // 2)
+    except Exception:
+        x, y = 100, 100
+    top.geometry(f"{w}x{h}+{x}+{y}")
+    top.deiconify()
+    try:
+        top.grab_set()
+        top.lift()
+        top.focus_force()
+    except Exception:
+        pass
+    top.wait_window()
+    return result["ok"]
+
+
 class _OrgPickerUI:
     """启动界面（_org_picker）的 Tk 窗口状态与回调。
     原先全部写在 692 行的 _org_picker 里；拆成类后每块界面/每类事件各是一个短方法，便于维护与测试。"""
@@ -322,7 +381,7 @@ class _OrgPickerUI:
         self.refresh()
 
     def _confirm_live_run(self, chosen):
-        """正式模式开始运行前的二次确认：列出组织数、处理数量、并行标签页与挂机状态。"""
+        """正式模式开始运行前的二次确认（Apple 风格弹窗）：列出组织数、处理数量、并行标签页与挂机状态。"""
         max_val = self.cur_max()
         max_txt = "连续（每个组织处理到无待处理单据）" if max_val == 0 else f"每个组织最多 {max_val} 单"
         names = "、".join(chosen[:6]) + ("…" if len(chosen) > 6 else "")
@@ -334,10 +393,9 @@ class _OrgPickerUI:
         ]
         if self.cur_loop():
             lines.append("挂机模式：每轮结束后自动下一轮，直到手动停止")
-        lines.append("")
-        lines.append("确定开始？")
         try:
-            return bool(messagebox.askyesno("确认正式运行", "\n".join(lines), parent=self.root))
+            return bool(_confirm_alert(self.root, self.fam, "开始正式运行？", lines,
+                                       ok_text="开始运行", cancel_text="取消"))
         except Exception:
             return True
 

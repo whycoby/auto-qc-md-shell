@@ -235,6 +235,7 @@ def test_inspection():
     ui_loop.allowed = ["INV_X01"]
     ui_loop.vars_by_org = {"INV_X01": _FakeVar(True)}
     ui_loop.interactive = True
+    ui_loop.fam = "Segoe UI"
     ui_loop.mode_var = _FakeVar("live")
     ui_loop.max_var = _FakeVar(1)
     ui_loop.item_var = _FakeVar("")
@@ -242,12 +243,13 @@ def test_inspection():
     ui_loop.result = {"orgs": None}
     ui_loop.config = {"sets": {}, "orgs": {}}
     ui_loop.root = types.SimpleNamespace(destroy=lambda: None)
-    _orig_ask = mi.messagebox.askyesno
-    mi.messagebox.askyesno = lambda *a, **k: True
+    from midea_core import picker_ui as mi_picker_ui
+    _orig_ask = mi_picker_ui._confirm_alert
+    mi_picker_ui._confirm_alert = lambda *a, **k: True
     try:
         ui_loop.on_run()
     finally:
-        mi.messagebox.askyesno = _orig_ask
+        mi_picker_ui._confirm_alert = _orig_ask
     check("启动界面正式模式勾选挂机：结果 loop=True 且非干跑",
           ui_loop.result.get("loop") is True and ui_loop.result.get("dry_run") is False
           and ui_loop.result.get("max") == 1 and ui_loop.result.get("orgs") == ["INV_X01"],
@@ -259,6 +261,7 @@ def test_inspection():
     ui_confirm.allowed = ["INV_X01"]
     ui_confirm.vars_by_org = {"INV_X01": _FakeVar(True)}
     ui_confirm.interactive = True
+    ui_confirm.fam = "Segoe UI"
     ui_confirm.mode_var = _FakeVar("live")
     ui_confirm.max_var = _FakeVar(0)
     ui_confirm.item_var = _FakeVar("")
@@ -268,11 +271,11 @@ def test_inspection():
     ui_confirm.config = {"sets": {}, "orgs": {}}
     destroyed2 = []
     ui_confirm.root = types.SimpleNamespace(destroy=lambda: destroyed2.append(1))
-    mi.messagebox.askyesno = lambda *a, **k: False
+    mi_picker_ui._confirm_alert = lambda *a, **k: False
     try:
         ui_confirm.on_run()
     finally:
-        mi.messagebox.askyesno = _orig_ask
+        mi_picker_ui._confirm_alert = _orig_ask
     check("启动界面正式模式：确认框选「否」不运行（窗口不关闭、result 无组织）",
           ui_confirm.result.get("orgs") is None and not destroyed2, str(ui_confirm.result))
 
