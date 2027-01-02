@@ -563,6 +563,43 @@ def revise_rows_by_diff(existing_rows, platform_items, fix_range=False):
     return new_rows, added, removed
 
 
+def align_rows_to_platform(spec_rows, platform_items):
+    """按运行时填表规则把行规格对齐到平台计量检验项目（与 runner 填表时「行数与规格不一致自动对齐」一致）：
+      - 平台比规格多行：多出的行按 NA 行补填（运行时选 NA）；
+      - 规格比平台多行：多出的行若都是 NA 行则删除（运行时忽略 NA 行）；
+        若多出的行含测量值/固定值行，则不改动并标记「规格过期」（stale）。
+    返回 {"ok": bool, "rows": [...], "added": [...], "removed": [...], "stale": [...]}；
+    ok=False 表示规格过期，stale 为多出的测量值/固定值行号，rows 保持原样。"""
+    draft = rows_from_platform_items(platform_items)
+    by_row = {}
+    for r in spec_rows or []:
+        if isinstance(r, dict) and isinstance(r.get("row"), (int, float)):
+            try:
+                by_row[int(r["row"])] = r
+            except (TypeError, ValueError):
+                continue
+    plat_rows = []
+    for d in draft:
+        try:
+            no = int(d["row"])
+        except (TypeError, ValueError):
+            continue
+        plat_rows.append(no)
+    plat_set = set(plat_rows)
+    added = sorted(no for no in plat_rows if no not in by_row)
+    removed = sorted(no for no in by_row if no not in plat_set)
+    stale = sorted(no for no in removed if (by_row.get(no) or {}).get("type") != "na")
+    if stale:
+        return {"ok": False, "rows": list(spec_rows or []), "added": [], "removed": [], "stale": stale}
+    new_rows = []
+    for no in plat_rows:
+        if no in by_row:
+            new_rows.append(by_row[no])
+        else:
+            new_rows.append({"row": no, "type": "na", "na": True})
+    return {"ok": True, "rows": new_rows, "added": added, "removed": removed, "stale": []}
+
+
 
 
 
@@ -611,9 +648,9 @@ def row_count_check(spec_rows, payload):
         return {"status": "ok", "spec": spec_n, "platform": plat, "diff": 0,
                 "text": f"行数与平台存档一致（{plat} 行）"}
     if diff > 0:
-        hint = f"规格比平台多 {diff} 行：可点「生成行规格」按平台重建，或核对后删除多余行"
+        hint = f"规格比平台多 {diff} 行：可点「行数核对 → 按 NA 对齐」删多余 NA 行；含测量/固定值行则为规格过期，需人工核对"
     else:
-        hint = f"规格比平台少 {-diff} 行：可点「生成行规格」按平台重建，避免漏填检验项"
+        hint = f"规格比平台少 {-diff} 行：可点「行数核对 → 按 NA 对齐」补 NA 行（运行时也会按 NA 补填），或点「生成行规格」按平台重建"
     return {"status": "mismatch", "spec": spec_n, "platform": plat, "diff": diff,
             "text": f"⚠ 行数与平台不一致：规格 {spec_n} 行 / 平台 {plat} 行（{hint}）"}
 

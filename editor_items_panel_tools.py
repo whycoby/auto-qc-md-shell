@@ -271,10 +271,12 @@ class _ItemsToolsMixin:
         self._open_row_check_dialog(mismatch, checked, unknown, mats)
 
     def _apply_row_revision(self, mismatch, mode):
-        """应用修订：mode='full' 按平台全覆盖重建；mode='diff' 仅补/删差异行，并把越界数值行收拢到平台上下限内。
-        返回 (changed_materials, added_rows, removed_rows, skipped, fixed_range_rows)。"""
+        """应用修订：mode='full' 按平台全覆盖重建；mode='diff' 仅补/删差异行，并把越界数值行收拢到平台上下限内；
+        mode='align' 按运行时填表规则对齐：平台新增的行补 NA 行、平台已删的 NA 行删除、平台删掉了规格中的测量/固定值行则跳过（规格过期）。
+        返回 (changed_materials, added_rows, removed_rows, skipped, fixed_range_rows, stale_items)。"""
         app = self.app
         changed = added_n = removed_n = skipped = fixed_n = 0
+        stale = []
         plan = []
         set_mats = self.current_set_materials()
         for ent in mismatch:
@@ -289,7 +291,13 @@ class _ItemsToolsMixin:
                 continue
             old_rows = mat.get("rows") or []
             before_issues = len(_core.range_check_rows(old_rows, items)["issues"])
-            if mode == "full":
+            if mode == "align":
+                res = _core.align_rows_to_platform(old_rows, items)
+                if not res["ok"]:
+                    stale.append((code, res["stale"]))
+                    continue
+                new_rows, added, removed = res["rows"], res["added"], res["removed"]
+            elif mode == "full":
                 new_rows = rows_from_platform_items(items)
                 added = []
                 removed = []
@@ -299,8 +307,9 @@ class _ItemsToolsMixin:
             fixed_rows = max(0, before_issues - after_issues)
             plan.append((code, mat, new_rows, added, removed, fixed_rows))
         if not plan:
-            return 0, 0, 0, skipped, 0
-        app._record_undo("行数核对：按平台修订行规格" if mode == "full" else "行数核对：仅修订差异行")
+            return 0, 0, 0, skipped, 0, stale
+        app._record_undo("行数核对：按平台修订行规格" if mode == "full" else
+                         ("行数核对：按 NA 对齐行规格" if mode == "align" else "行数核对：仅修订差异行"))
         changed_materials = []
         for code, mat, new_rows, added, removed, fixed_rows in plan:
             old_rows = mat.get("rows") or []
@@ -329,7 +338,7 @@ class _ItemsToolsMixin:
                     app.items_panel.render()
             except Exception:
                 pass
-        return changed, added_n, removed_n, skipped, fixed_n
+        return changed, added_n, removed_n, skipped, fixed_n, stale
 
     def _open_row_check_dialog(self, mismatch, checked, unknown, mats):
         """弹出「行数核对」结果窗口：列出需关注的物料，只对清单中选中的物料执行「全覆盖重建」或「仅修订差异行」。"""
@@ -360,7 +369,8 @@ class _ItemsToolsMixin:
         tk.Label(body, text="先在清单里选中要修订的物料（单选）；不选时默认修订左侧当前物料。修改会立即写入编辑器"
                             "（尚未保存，可撤销 / 保存生效）：\n"
                             "  · 按平台全覆盖重建：按平台项目顺序覆盖所选物料的行规格（模式切回「正常填表」）；\n"
-                            "  · 仅修订差异行：保留已配好的行，只补平台新增的行 / 删已不存在的行，并把超出平台上下限的数值行收拢回平台范围（不动其它行）。",
+                            "  · 仅修订差异行：保留已配好的行，只补平台新增的行 / 删已不存在的行，并把超出平台上下限的数值行收拢回平台范围（不动其它行）；\n"
+                            "  · 按 NA 对齐（运行时规则）：平台新增的行补 NA 行；平台已删的 NA 行直接删除；若平台删掉了规格中的测量值/固定值行则判「规格过期」不改动（与正式运行填表时的对齐规则一致）。",
                  bg="#FFFFFF", fg="#6B7280", font=(self.fam, 10), anchor="w", justify="left", wraplength=560).pack(
             fill="x", pady=(2, 6))
         cols = ("code", "spec", "plat", "diff", "mode")
@@ -410,14 +420,19 @@ class _ItemsToolsMixin:
                     app.set_status("行数核对：当前物料不在清单中，请先在清单里选中要修订的物料。", "info")
                     return
             targets = [e for e in mismatch if str(e["code"]) in set(sel)]
-            n, added_n, removed_n, skipped, fixed_n = self._apply_row_revision(targets, mode)
-            parts = [f"补 {added_n} 行", f"删 {removed_n} 行"]
+            n, added_n, removed_n, skipped, fixed_n, stale = self._apply_row_revision(targets, mode)
+            if mode == "align":
+                parts = [f"补 NA {added_n} 行", f"删多余 NA {removed_n} 行"]
+            else:
+                parts = [f"补 {added_n} 行", f"删 {removed_n} 行"]
             if fixed_n:
                 parts.append(f"修正越界数值 {fixed_n} 行")
             if skipped:
                 parts.append(f"跳过 {skipped} 个无平台项目的物料")
+            if stale:
+                parts.append(f"规格过期 {len(stale)} 个（平台少了测量/固定值行，未改动）")
             tail = "（" + "，".join(parts) + "）"
-            label = "按平台全覆盖重建" if mode == "full" else "仅修订差异行"
+            label = "按平台全覆盖重建" if mode == "full" else ("按 NA 对齐" if mode == "align" else "仅修订差异行")
             if n:
                 for iid in sel:
                     if tree.exists(iid):
@@ -436,8 +451,13 @@ class _ItemsToolsMixin:
                     except Exception:
                         pass
             else:
-                msg = f"所选物料「{label}」未产生修改：行规格已经与平台一致或无法生成。"
-                app.set_status(msg, "info")
+                if stale:
+                    msg = (f"所选物料「{label}」未改动：{len(stale)} 个物料规格过期"
+                           f"（平台已删掉规格中的测量值/固定值行），请人工核对后改用「按平台全覆盖重建」或「仅修订差异行」。")
+                    app.set_status(msg, "warn")
+                else:
+                    msg = f"所选物料「{label}」未产生修改：行规格已经与平台一致或无法生成。"
+                    app.set_status(msg, "info")
                 try:
                     messagebox.showinfo("行数核对", msg, parent=top)
                 except Exception:
@@ -448,6 +468,8 @@ class _ItemsToolsMixin:
         tk.Button(btns, text="按平台全覆盖重建", command=lambda: _do("full"), bg="#B91C1C", fg="#FFFFFF",
                   relief="flat", bd=0, padx=12, pady=5, font=(self.fam, 11, "bold"), cursor="hand2").pack(side="left")
         tk.Button(btns, text="仅修订差异行（补/删）", command=lambda: _do("diff"), bg="#1D4ED8", fg="#FFFFFF",
+                  relief="flat", bd=0, padx=12, pady=5, font=(self.fam, 11, "bold"), cursor="hand2").pack(side="left", padx=(8, 0))
+        tk.Button(btns, text="按 NA 对齐", command=lambda: _do("align"), bg="#0F766E", fg="#FFFFFF",
                   relief="flat", bd=0, padx=12, pady=5, font=(self.fam, 11, "bold"), cursor="hand2").pack(side="left", padx=(8, 0))
         tk.Button(btns, text="关闭", command=top.destroy, bg="#F3F4F6", fg="#374151", relief="flat", bd=0,
                   padx=14, pady=5, font=(self.fam, 11), cursor="hand2").pack(side="right")

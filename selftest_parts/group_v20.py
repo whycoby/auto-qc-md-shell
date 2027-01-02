@@ -87,6 +87,31 @@ def test_revise_rows_by_diff():
     check("差异修订: 规格 0 行 vs 平台 4 行 → 补齐 4 行", len(new3) == 4 and added3 == [1, 2, 3, 4] and removed3 == [])
 
 
+def test_align_rows_to_platform():
+    f = se.align_rows_to_platform
+    plat = [{"row": i, "name": f"项目{i}"} for i in range(1, 37)]
+    existing = [{"row": i, "type": "num", "lo": 1.0, "hi": 2.0, "length": 4} for i in range(1, 37)]
+    existing += [{"row": i, "type": "na", "na": True} for i in (37, 38, 39)]
+    res = f(existing, plat)
+    check("NA 对齐: 规格 39 行 vs 平台 36 行（多出为 NA 行）→ 删 37/38/39，1~36 原样保留",
+          res["ok"] and len(res["rows"]) == 36 and res["removed"] == [37, 38, 39] and res["added"] == []
+          and res["rows"][0] is existing[0], str(res)[:120])
+
+    plat27 = [{"row": i, "name": f"项目{i}", "min": "≥1", "max": "≤2"} for i in range(1, 28)]
+    existing17 = [{"row": i, "type": "na", "na": True} for i in range(1, 18)]
+    res2 = f(existing17, plat27)
+    check("NA 对齐: 规格 17 行 vs 平台 27 行 → 补 18~27 共 10 行 NA，原有行保留",
+          res2["ok"] and len(res2["rows"]) == 27 and res2["added"] == list(range(18, 28))
+          and res2["removed"] == [] and all(r.get("type") == "na" for r in res2["rows"][17:])
+          and res2["rows"][0] is existing17[0], str(res2)[:120])
+
+    stale_rows = [{"row": i, "type": "na", "na": True} for i in range(1, 37)]
+    stale_rows.append({"row": 37, "type": "num", "lo": 1.0, "hi": 2.0, "length": 4})
+    res3 = f(stale_rows, plat)
+    check("NA 对齐: 多出的行含数值/固定值行 → 规格过期（ok=False，stale 指出行号），不改动",
+          res3["ok"] is False and res3["stale"] == [37] and len(res3["rows"]) == 37, str(res3)[:120])
+
+
 def test_items_panel_wiring():
     src = "\n".join(inspect.getsource(m) for m in (
         _items_panel, _items_panel_ui, _items_panel_fetch, _items_panel_batch, _items_panel_tools))
@@ -115,6 +140,9 @@ def test_items_panel_wiring():
           "rows_from_platform_items(items)" in apply_src and "revise_rows_by_diff" in apply_src
           and "_record_undo" in apply_src and "_mark_dirty" in apply_src
           and "_refresh_material_list" in apply_src)
+    check("核对弹框: 提供「按 NA 对齐」选项（运行时规则，走 align_rows_to_platform）",
+          "按 NA 对齐" in dlg_src and '"align"' in dlg_src and "align_rows_to_platform" in apply_src
+          and "align_rows_to_platform" in inspect.getsource(_items_panel_tools))
 
 
 
@@ -156,7 +184,7 @@ def test_apply_row_revision_method():
     mats = {"123456": {"mode": "fill", "rows": [{"row": i, "type": "na", "na": True} for i in (1, 2, 3)]}}
     stub = _Stub(mats)
     mismatch = [{"code": "123456", "payload": payload, "chk": {"status": "mismatch"}}]
-    n, added, removed, skipped, fixed_n = _items_panel.ItemsPanel._apply_row_revision(stub, mismatch, "diff")
+    n, added, removed, skipped, fixed_n, stale = _items_panel.ItemsPanel._apply_row_revision(stub, mismatch, "diff")
     calls = [c[0] for c in stub.app.calls]
     check("修订应用（真实方法）: 差异修订只删多余行并记撤销/标脏/刷新",
           n == 1 and added == 0 and removed == 2 and fixed_n == 0 and len(mats["123456"]["rows"]) == 1
@@ -165,11 +193,25 @@ def test_apply_row_revision_method():
     mats2 = {"123456": {"mode": "noop", "rows": []}, "654321": {"mode": "fill", "rows": [{"row": 1, "type": "na"}]}}
     stub2 = _Stub(mats2)
     mismatch2 = [{"code": "123456", "payload": payload, "chk": {"status": "mismatch"}}]
-    n2, _a2, _r2, _s2, _f2 = _items_panel.ItemsPanel._apply_row_revision(stub2, mismatch2, "full")
+    n2, _a2, _r2, _s2, _f2, _st2 = _items_panel.ItemsPanel._apply_row_revision(stub2, mismatch2, "full")
     check("修订应用（真实方法）: 全覆盖按平台重设行规格并切回正常填表",
           n2 == 1 and len(mats2["123456"]["rows"]) == 1 and mats2["123456"]["mode"] == "fill"
           and len(mats2["654321"]["rows"]) == 1,
           str(mats2))
+    mats3 = {"123456": {"mode": "fill", "rows": [{"row": 1, "type": "na", "na": True},
+                                                  {"row": 2, "type": "na", "na": True},
+                                                  {"row": 3, "type": "na", "na": True}]}}
+    stub3 = _Stub(mats3)
+    n3, a3, r3, _s3, _f3, st3 = _items_panel.ItemsPanel._apply_row_revision(stub3, mismatch, "align")
+    check("修订应用（真实方法）: 按 NA 对齐只删多余 NA 行、不改动原有行",
+          n3 == 1 and a3 == 0 and r3 == 2 and st3 == [] and len(mats3["123456"]["rows"]) == 1
+          and mats3["123456"]["rows"][0].get("row") == 1, str(mats3))
+    mats4 = {"123456": {"mode": "fill", "rows": [{"row": 1, "type": "num", "lo": 1.0, "hi": 2.0, "length": 4},
+                                                  {"row": 2, "type": "num", "lo": 1.0, "hi": 2.0, "length": 4}]}}
+    stub4 = _Stub(mats4)
+    n4, _a4, _r4, _s4, _f4, st4 = _items_panel.ItemsPanel._apply_row_revision(stub4, mismatch, "align")
+    check("修订应用（真实方法）: 按 NA 对齐遇到平台删掉测量/固定值行 → 规格过期不改动",
+          n4 == 0 and st4 and st4[0][0] == "123456" and len(mats4["123456"]["rows"]) == 2, str(st4))
 
 
 def test_range_check():
@@ -295,6 +337,7 @@ def test_v20_all():
     test_row_count_check()
     test_material_list_marker()
     test_revise_rows_by_diff()
+    test_align_rows_to_platform()
     test_items_panel_wiring()
     test_apply_row_revision_method()
     test_range_check()
