@@ -435,9 +435,6 @@ class _OrgPickerUI:
             self.set_row_bg(o, PK_ROW_CHECKED if sel[o].get() else PK_CARD)
 
     def header_sub_text(self):
-        if not self.catalog:
-            return ("规格表为空：点右上角「编辑规格表」按提示生成组织与物料数据，"
-                    "或把已有的 material_specs.json 放到程序同目录后重新打开。")
         if self.interactive:
             return (f"共{self.n_orgs}个可执行组织。先选运行模式、数量与并行标签页（默认 1（串行）），"
                     "勾选组织后点「开始运行」；正式模式可开挂机循环。")
@@ -681,7 +678,9 @@ class _OrgPickerUI:
         root = self.root
         list_host = tk.Frame(root, bg=PK_BG)
         list_host.pack(fill="both", expand=True, padx=26)
-        self.list_canvas = tk.Canvas(list_host, bg=PK_BG, highlightthickness=0, bd=0, height=240)
+        _pick_sw0, _pick_sh0 = root.winfo_screenwidth(), root.winfo_screenheight()
+        list_h = max(150, min(240, _pick_sh0 - 600))
+        self.list_canvas = tk.Canvas(list_host, bg=PK_BG, highlightthickness=0, bd=0, height=list_h)
         self.list_sb = ttk.Scrollbar(list_host, orient="vertical", command=self.list_canvas.yview)
         self.list_canvas.pack(side="left", fill="both", expand=True)
         self.list_sb.place(relx=1.0, rely=0.0, relheight=1.0, anchor="ne")
@@ -692,30 +691,10 @@ class _OrgPickerUI:
         self.max_list_h = max(ui_px(root, 120), min(ui_px(root, 420), _pick_sh - ui_px(root, 520)))
         self._build_groups()
 
-    def _build_empty_hint(self, groups_box, fam):
-        """规格表为空（orgs/sets 为空）时在列表区显示引导提示。"""
-        card = ui_kit.RoundedCard(groups_box, fill=ui_kit.CARD, outer_bg=ui_kit.BG, padx=14, pady=12)
-        card.pack(fill="x", pady=(0, 8))
-        inner = card.body
-        tk.Label(inner, text="规格表为空", bg=ui_kit.CARD, fg=ui_kit.INK,
-                 font=(fam, ui_kit.F_SECTION, "bold")).pack(anchor="w")
-        wrap = max(240, self.W - 96)
-        for line in (
-            "① 点右上角「编辑规格表」→ 左栏「管理组织…」→「拉取平台组织」生成库存组织；",
-            "② 在「管理脚本集…」新建脚本集，并把组织编辑为指向该脚本集；",
-            "③ 中栏「＋ 新增物料」拉取平台计量校验项目并生成行规格，Ctrl+S 保存。",
-            "若已有 material_specs.json，放到程序同目录即可直接使用。",
-        ):
-            tk.Label(inner, text=line, bg=ui_kit.CARD, fg=ui_kit.MUTED, font=(fam, ui_kit.F_BODY),
-                     justify="left", anchor="w", wraplength=wrap).pack(anchor="w", pady=(4, 0))
-
     def _build_groups(self):
         """按当前 catalog / vars_by_org 重建分组卡片（首次显示与编辑规格表返回后刷新共用）。"""
         self._org_filter_q = None
         groups_box, fam, mono = self.groups_box, self.fam, self.mono
-        if not self.catalog:
-            self._build_empty_hint(groups_box, fam)
-            return
         for gi, g in enumerate(self.catalog):
             card = ui_kit.RoundedCard(groups_box, fill=ui_kit.CARD, outer_bg=ui_kit.BG, padx=12, pady=8)
             card.pack(fill="x", pady=(0, 8))
@@ -877,6 +856,12 @@ class _OrgPickerUI:
                 pass
             return False
         new_catalog, new_allowed, new_skipped, new_n = picker_catalog(new_cfg)
+        if not new_catalog:
+            try:
+                messagebox.showwarning("规格表刷新失败", "刷新后规格表没有可执行的库存组织，界面保持原状。", parent=self.root)
+            except Exception:
+                pass
+            return False
         self.config, self.catalog, self.allowed, self.skipped, self.n_orgs = new_cfg, new_catalog, new_allowed, new_skipped, new_n
         for w in list(self.groups_box.winfo_children()):
             try:
