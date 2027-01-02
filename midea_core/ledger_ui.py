@@ -130,8 +130,10 @@ def open_ledger_window(root, fam):
         tree.column(col, width=widths[col], anchor="w")
     sb = ttk.Scrollbar(body, orient="vertical", command=tree.yview)
     tree.configure(yscrollcommand=sb.set)
-    tree.pack(side="left", fill="both", expand=True)
+    tk.Label(body, textvariable=count_var, bg="#FFFFFF", fg="#6B7280", font=(fam, 10), anchor="w").pack(
+        side="bottom", fill="x", pady=(6, 0))
     sb.pack(side="right", fill="y")
+    tree.pack(side="left", fill="both", expand=True)
 
     state = {"rows": read_ledger()}
 
@@ -177,9 +179,6 @@ def open_ledger_window(root, fam):
               padx=10, pady=3, font=(fam, 11), cursor="hand2").pack(side="left", padx=(6, 0))
     tk.Button(bar, text="导出 Excel/CSV", command=export, bg="#15803D", fg="#FFFFFF", relief="flat", bd=0,
               padx=12, pady=3, font=(fam, 11, "bold"), cursor="hand2").pack(side="right")
-    tk.Label(body, textvariable=count_var, bg="#FFFFFF", fg="#6B7280", font=(fam, 10), anchor="w").pack(
-        fill="x", pady=(6, 0))
-
     kw_var.trace_add("write", lambda *a: refresh())
     entry.bind("<Return>", lambda _e: refresh())
     refresh()

@@ -117,6 +117,22 @@ class BaseDialog(tk.Toplevel):
         if self._dlg_minsize:
             self.minsize(*self._dlg_minsize)
         self.after(30, self._activate)
+        self.after(20, self._refit_size)
+
+    def _refit_size(self):
+        """首次布局后再量一次内容尺寸：ttk 控件与折行标签的实际高度要在窗口映射后才确定，
+        避免底部按钮被裁掉（编辑物料等较矮的弹窗最容易出现）。"""
+        try:
+            if not self.winfo_exists():
+                return
+            self.update_idletasks()
+            cur_w, cur_h = self.winfo_width(), self.winfo_height()
+            w = max(cur_w, self.winfo_reqwidth())
+            h = max(cur_h, self.winfo_reqheight())
+            if (w, h) != (cur_w, cur_h):
+                self.geometry(f"{w}x{h}+{self.winfo_x()}+{self.winfo_y()}")
+        except Exception:
+            pass
 
     def _activate(self):
         try:
