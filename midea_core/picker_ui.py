@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import os
+import re
 import sys
 from collections import OrderedDict
 
@@ -218,11 +219,31 @@ class _OrgPickerUI:
         )
         self.run_btn.pack(side="left")
 
+    def _visible_orgs(self):
+        """当前搜索过滤下可见的组织（匹配规则与 _apply_org_filter 一致）。"""
+        q = ""
+        sv = getattr(self, "search_var", None)
+        if sv is not None:
+            try:
+                q = sv.get().strip().lower()
+            except Exception:
+                q = ""
+        if not q:
+            return list(self.allowed)
+        out = []
+        for _gf, _rows_box, entries in getattr(self, "group_frames", None) or []:
+            for org, _rf, it in entries:
+                if q in f"{org} {it.get('name') or ''}".lower():
+                    out.append(org)
+        return out
+
     def select_all(self):
         if self.cur_mode() == "fill":
             return
-        for v in self.vars_by_org.values():
-            v.set(True)
+        vis = set(self._visible_orgs())
+        for o, v in self.vars_by_org.items():
+            if o in vis:
+                v.set(True)
         self.refresh()
 
     def clear_all(self):
@@ -269,6 +290,27 @@ class _OrgPickerUI:
     def on_loop_change(self):
         self.refresh()
 
+    def on_retry_change(self):
+        """勾选「仅重跑上次失败项」时自动勾选失败清单涉及的组织（并取消其它组织），避免勾错组织白跑。"""
+        try:
+            on = bool(self.retry_var.get())
+        except Exception:
+            on = False
+        if on:
+            orgs = set()
+            try:
+                from . import failures
+                for it in failures.load():
+                    if isinstance(it, dict) and it.get("org"):
+                        orgs.add(str(it.get("org")))
+            except Exception:
+                orgs = set()
+            orgs = {o for o in orgs if o in self.vars_by_org}
+            if orgs:
+                for o, v in self.vars_by_org.items():
+                    v.set(o in orgs)
+        self.refresh()
+
     def on_toggle(self, org, from_click=False):
         if from_click:
             self.vars_by_org[org].set(not self.vars_by_org[org].get())
@@ -278,6 +320,26 @@ class _OrgPickerUI:
                     v.set(False)
         self.refresh()
 
+    def _confirm_live_run(self, chosen):
+        """正式模式开始运行前的二次确认：列出组织数、处理数量、并行标签页与挂机状态。"""
+        max_val = self.cur_max()
+        max_txt = "连续（每个组织处理到无待处理单据）" if max_val == 0 else f"每个组织最多 {max_val} 单"
+        names = "、".join(chosen[:6]) + ("…" if len(chosen) > 6 else "")
+        lines = [
+            "将填表并提交到平台（正式模式），提交后不可撤销。",
+            f"已选 {len(chosen)} 个组织：{names}",
+            f"处理数量：{max_txt}",
+            f"并行标签页：{self.cur_parallel()}",
+        ]
+        if self.cur_loop():
+            lines.append("挂机模式：每轮结束后自动下一轮，直到手动停止")
+        lines.append("")
+        lines.append("确定开始？")
+        try:
+            return bool(messagebox.askyesno("确认正式运行", "\n".join(lines), parent=self.root))
+        except Exception:
+            return True
+
     def on_run(self):
         if str(self.run_btn["state"]) == "disabled":
             return
@@ -285,9 +347,11 @@ class _OrgPickerUI:
         if not chosen:
             return
         mode = self.cur_mode()
+        if mode == "live" and self.interactive and not self._confirm_live_run(chosen):
+            return
         if mode == "fill":
             item = self.item_var.get().strip()
-            if len(chosen) != 1 or not item:
+            if len(chosen) != 1 or re.fullmatch(r"\d{6,24}", item) is None:
                 return
             self.result["fill_only"] = item
             self.result["dry_run"] = True
@@ -376,15 +440,25 @@ class _OrgPickerUI:
         sel = [o for o in self.allowed if self.vars_by_org[o].get()]
         n = len(sel)
         item = self.item_var.get().strip()
+        item_ok = bool(item) and re.fullmatch(r"\d{6,24}", item) is not None
         if is_fill and not item:
             self.count_var.set("调试填表：请勾选 1 个组织并填写物料编码" if not n else "调试填表：请填写物料编码")
+        elif is_fill and not item_ok:
+            self.count_var.set("调试填表：物料编码需为 6–24 位数字")
         elif n:
             ptabs = self.cur_parallel()
-            self.count_var.set(f"已选 {n} 个组织" + ("（挂机循环）" if loop_on else "")
+            hidden = 0
+            try:
+                vis = set(self._visible_orgs())
+                hidden = sum(1 for o in sel if o not in vis)
+            except Exception:
+                hidden = 0
+            self.count_var.set(f"已选 {n} 个组织" + (f"（其中 {hidden} 个被搜索隐藏）" if hidden else "")
+                               + ("（挂机循环）" if loop_on else "")
                                + (f" · 并行 {ptabs} 个标签页" if ptabs > 1 else ""))
         else:
             self.count_var.set("已选 0 个组织")
-        ready = n > 0 and (not is_fill or bool(item))
+        ready = n > 0 and (not is_fill or item_ok)
         verb = "开始挂机运行" if loop_on else "开始运行"
         if ready:
             self.run_btn.config(state="normal", text=f"{verb}（已选 {n} 个 · {run_label}）")
@@ -631,8 +705,8 @@ class _OrgPickerUI:
             tk.Label(retry_row, text=(f"仅重跑上次失败项（{n_fail} 条）" if n_fail else "仅重跑上次失败项（无记录）"),
                      bg=ui_kit.CARD, fg=(ui_kit.INK if n_fail else ui_kit.HINT),
                      font=(fam, ui_kit.F_CAPTION)).pack(side="left")
-            self.retry_chk = ui_kit.Switch(retry_row, variable=self.retry_var, outer_bg=ui_kit.CARD,
-                                           state=("normal" if n_fail else "disabled"))
+            self.retry_chk = ui_kit.Switch(retry_row, variable=self.retry_var, command=self.on_retry_change,
+                                           outer_bg=ui_kit.CARD, state=("normal" if n_fail else "disabled"))
             self.retry_chk.pack(side="right")
         else:
             mode_text = MODE_STYLES[self.init_mode][2]
@@ -662,9 +736,11 @@ class _OrgPickerUI:
                              font=(fam, ui_kit.F_BODY, "bold")).pack(anchor="w")
 
     def _on_item_enter(self, _e=None):
-        # 拦截 Enter，避免冒泡到根窗口绑定误触发「开始运行」；仅在调试填表且已选好组织/物料时运行
+        # 拦截 Enter，避免冒泡到根窗口绑定误触发「开始运行」；仅在调试填表且已选好组织/合法物料编码时运行
         self.refresh()
-        if self.cur_mode() == "fill" and self.item_var.get().strip() and any(self.vars_by_org[o].get() for o in self.allowed):
+        item = self.item_var.get().strip()
+        if (self.cur_mode() == "fill" and re.fullmatch(r"\d{6,24}", item)
+                and any(self.vars_by_org[o].get() for o in self.allowed)):
             self.on_run()
         return "break"
 

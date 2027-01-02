@@ -12,7 +12,7 @@ from pathlib import Path
 
 from . import console, credentials, editor_archive, paths
 
-APP_VERSION = "2026.12.26.26"
+APP_VERSION = "2026.12.26.27"
 
 
 def read_payload_version():

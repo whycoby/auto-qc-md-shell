@@ -242,11 +242,39 @@ def test_inspection():
     ui_loop.result = {"orgs": None}
     ui_loop.config = {"sets": {}, "orgs": {}}
     ui_loop.root = types.SimpleNamespace(destroy=lambda: None)
-    ui_loop.on_run()
+    _orig_ask = mi.messagebox.askyesno
+    mi.messagebox.askyesno = lambda *a, **k: True
+    try:
+        ui_loop.on_run()
+    finally:
+        mi.messagebox.askyesno = _orig_ask
     check("启动界面正式模式勾选挂机：结果 loop=True 且非干跑",
           ui_loop.result.get("loop") is True and ui_loop.result.get("dry_run") is False
           and ui_loop.result.get("max") == 1 and ui_loop.result.get("orgs") == ["INV_X01"],
           str(ui_loop.result))
+
+    # 正式模式开始运行前二次确认：选「否」不运行（窗口不关闭、result 无组织）
+    ui_confirm = object.__new__(mi._OrgPickerUI)
+    ui_confirm.run_btn = {"state": "normal"}
+    ui_confirm.allowed = ["INV_X01"]
+    ui_confirm.vars_by_org = {"INV_X01": _FakeVar(True)}
+    ui_confirm.interactive = True
+    ui_confirm.mode_var = _FakeVar("live")
+    ui_confirm.max_var = _FakeVar(0)
+    ui_confirm.item_var = _FakeVar("")
+    ui_confirm.loop_var = _FakeVar(False)
+    ui_confirm.parallel_var = _FakeVar("1")
+    ui_confirm.result = {"orgs": None}
+    ui_confirm.config = {"sets": {}, "orgs": {}}
+    destroyed2 = []
+    ui_confirm.root = types.SimpleNamespace(destroy=lambda: destroyed2.append(1))
+    mi.messagebox.askyesno = lambda *a, **k: False
+    try:
+        ui_confirm.on_run()
+    finally:
+        mi.messagebox.askyesno = _orig_ask
+    check("启动界面正式模式：确认框选「否」不运行（窗口不关闭、result 无组织）",
+          ui_confirm.result.get("orgs") is None and not destroyed2, str(ui_confirm.result))
 
     ui_guard = object.__new__(mi._OrgPickerUI)
     ui_guard.interactive = True
@@ -296,6 +324,69 @@ def test_inspection():
     check("挂机模式说明含循环/轮询间隔/停止方式",
           "挂机" in desc_loop and "30" in desc_loop and "Ctrl+C" in desc_loop and "关闭窗口" in desc_loop,
           desc_loop)
+
+    # 防呆：搜索过滤时「全选」只勾选可见组织
+    ui_sel = object.__new__(mi._OrgPickerUI)
+    ui_sel.interactive = True
+    ui_sel.allowed = ["INV_X01", "INV_X07"]
+    ui_sel.vars_by_org = {"INV_X01": _FakeVar(False), "INV_X07": _FakeVar(False)}
+    ui_sel.mode_var = _FakeVar("live")
+    ui_sel.search_var = _FakeVar("X07")
+    ui_sel.group_frames = [("gf", None, [("INV_X01", None, {"name": "顺德"}), ("INV_X07", None, {"name": "开利"})])]
+    ui_sel.refresh = lambda: None
+    ui_sel.select_all()
+    check("启动界面防呆：搜索过滤后「全选」只勾选可见组织",
+          ui_sel.vars_by_org["INV_X07"].get() is True and ui_sel.vars_by_org["INV_X01"].get() is False,
+          str({k: v.get() for k, v in ui_sel.vars_by_org.items()}))
+
+    # 防呆：调试填表物料编码需为 6–24 位数字
+    ui_fill_guard = object.__new__(mi._OrgPickerUI)
+    ui_fill_guard.interactive = True
+    ui_fill_guard.allowed = ["INV_X01"]
+    ui_fill_guard.vars_by_org = {"INV_X01": _FakeVar(True)}
+    ui_fill_guard.mode_var = _FakeVar("fill")
+    ui_fill_guard.max_var = _FakeVar(1)
+    ui_fill_guard.item_var = _FakeVar("abc")
+    ui_fill_guard.loop_var = _FakeVar(False)
+    ui_fill_guard.count_var = _FakeUIWidget()
+    ui_fill_guard.run_btn = _FakeUIWidget()
+    ui_fill_guard.mode_desc_var = _FakeUIWidget()
+    ui_fill_guard.item_row = _FakeUIWidget()
+    ui_fill_guard.item_entry = _FakeUIWidget()
+    ui_fill_guard.max_seg = _FakeUIWidget()
+    ui_fill_guard.all_btn = _FakeUIWidget()
+    ui_fill_guard.loop_chk = None
+    ui_fill_guard.row_widgets = {}
+    ui_fill_guard.parallel_combo = None
+    ui_fill_guard.root = types.SimpleNamespace(after_idle=lambda fn: fn())
+    ui_fill_guard.fit_window = lambda: None
+    ui_fill_guard.refresh()
+    check("启动界面防呆：调试填表物料编码非法时禁用「开始运行」并提示",
+          ui_fill_guard.run_btn.cfg.get("state") == "disabled" and "6–24" in ui_fill_guard.count_var.text,
+          f"{ui_fill_guard.run_btn.cfg} | {ui_fill_guard.count_var.text}")
+    ui_fill_guard.item_var.set("17400401000051")
+    ui_fill_guard.refresh()
+    check("启动界面防呆：调试填表物料编码合法（6–24 位数字）后可开始运行",
+          ui_fill_guard.run_btn.cfg.get("state") == "normal",
+          f"{ui_fill_guard.run_btn.cfg} | {ui_fill_guard.count_var.text}")
+
+    # 防呆：勾选「仅重跑上次失败项」自动勾选失败清单涉及的组织
+    from midea_core import failures as mi_failures
+    ui_retry = object.__new__(mi._OrgPickerUI)
+    ui_retry.interactive = True
+    ui_retry.allowed = ["INV_X01", "INV_X07"]
+    ui_retry.vars_by_org = {"INV_X01": _FakeVar(True), "INV_X07": _FakeVar(False)}
+    ui_retry.retry_var = _FakeVar(True)
+    ui_retry.refresh = lambda: None
+    old_fail_load = mi_failures.load
+    mi_failures.load = lambda: [{"org": "INV_X07", "item": "123456"}]
+    try:
+        ui_retry.on_retry_change()
+    finally:
+        mi_failures.load = old_fail_load
+    check("启动界面防呆：勾选「仅重跑上次失败项」自动勾选失败清单涉及的组织",
+          ui_retry.vars_by_org["INV_X07"].get() is True and ui_retry.vars_by_org["INV_X01"].get() is False,
+          str({k: v.get() for k, v in ui_retry.vars_by_org.items()}))
 
     # _launch_gui_flow 把启动界面的挂机选择带入 args.loop
     old_pick_launch, old_stdout_usable = mi_cli.pick_launch, mi_console._STDOUT_USABLE

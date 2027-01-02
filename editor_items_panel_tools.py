@@ -420,6 +420,12 @@ class _ItemsToolsMixin:
                     app.set_status("行数核对：当前物料不在清单中，请先在清单里选中要修订的物料。", "info")
                     return
             targets = [e for e in mismatch if str(e["code"]) in set(sel)]
+            if mode == "full":
+                if not messagebox.askyesno(
+                        "按平台全覆盖重建",
+                        f"将把所选 {len(targets)} 个物料的行规格按平台项目顺序覆盖（原有行规格被替换，可撤销）。\n\n继续？",
+                        parent=top):
+                    return
             n, added_n, removed_n, skipped, fixed_n, stale = self._apply_row_revision(targets, mode)
             if mode == "align":
                 parts = [f"补 NA {added_n} 行", f"删多余 NA {removed_n} 行"]

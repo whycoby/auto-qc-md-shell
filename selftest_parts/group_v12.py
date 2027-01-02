@@ -394,7 +394,7 @@ def test_v12_picker_editor_and_v12_logging():
     ui_fill.init_parallel = 1
     ui_fill.mode_var = _FakeVar("fill")
     ui_fill.max_var = _FakeVar(1)
-    ui_fill.item_var = _FakeVar("M123")
+    ui_fill.item_var = _FakeVar("123456")
     ui_fill.loop_var = _FakeVar(False)
     ui_fill.parallel_var = _FakeVar("5")
     ui_fill.result = {"orgs": None}
@@ -403,7 +403,7 @@ def test_v12_picker_editor_and_v12_logging():
     check("调试填表模式强制并行标签页为 1", ui_fill.cur_parallel() == 1)
     ui_fill.on_run()
     check("调试填表结果 parallel_tabs 为 1（忽略界面选择）",
-          ui_fill.result.get("parallel_tabs") == 1 and ui_fill.result.get("fill_only") == "M123",
+          ui_fill.result.get("parallel_tabs") == 1 and ui_fill.result.get("fill_only") == "123456",
           str(ui_fill.result))
 
     # 并行界面控件源码检查
