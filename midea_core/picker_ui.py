@@ -688,7 +688,7 @@ class _OrgPickerUI:
         self.groups_box = tk.Frame(self.list_canvas, bg=PK_BG)
         self.groups_win = self.list_canvas.create_window((0, 0), window=self.groups_box, anchor="nw")
         _pick_sw, _pick_sh = root.winfo_screenwidth(), root.winfo_screenheight()
-        self.max_list_h = max(ui_px(root, 120), min(ui_px(root, 420), _pick_sh - ui_px(root, 520)))
+        self.max_list_h = max(ui_px(root, 120), min(ui_px(root, 420), _pick_sh - ui_px(root, 580)))
         self._build_groups()
 
     def _build_groups(self):
