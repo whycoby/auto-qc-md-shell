@@ -248,7 +248,13 @@ class _OrgPickerUI:
         elif m != "live":
             # 挂机只在正式模式可用：切到干跑/调试填表时自动取消勾选
             self.loop_var.set(False)
-        if m == "dry" and self.interactive:
+        if m == "live" and self.interactive:
+            # 正式模式默认连续处理（每个组织直到无可处理单据），需要限量时再手动改
+            try:
+                self.max_var.set(0)
+            except Exception:
+                pass
+        elif m == "dry" and self.interactive:
             # 干跑不提交，待处理单据不会减少；连续处理只会反复填同一批单据，固定为 1 单
             try:
                 if int(self.max_var.get()) == 0:

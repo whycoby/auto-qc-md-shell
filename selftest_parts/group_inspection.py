@@ -277,10 +277,10 @@ def test_inspection():
           f"{ui_guard.loop_var.get()} {ui_guard.max_var.get()} {ui_guard.loop_chk.cfg} {ui_guard.max_seg.disabled}")
     ui_guard.mode_var.set("live")
     ui_guard.on_mode_change()
-    check("切回正式模式：挂机复选框恢复可用且保持未勾选",
+    check("切回正式模式：挂机复选框恢复可用、保持未勾选，数量默认选「连续」",
           ui_guard.loop_chk.cfg.get("state") == "normal" and ui_guard.loop_var.get() is False
-          and ui_guard.max_seg.disabled == set(),
-          f"{ui_guard.loop_chk.cfg} {ui_guard.max_seg.disabled}")
+          and ui_guard.max_seg.disabled == set() and ui_guard.max_var.get() == 0,
+          f"{ui_guard.loop_chk.cfg} {ui_guard.max_seg.disabled} max={ui_guard.max_var.get()}")
     ui_guard.loop_var.set(True)
     ui_guard.on_loop_change()
     check("正式模式勾选挂机：按钮文案切为「开始挂机运行」、计数提示含挂机",
