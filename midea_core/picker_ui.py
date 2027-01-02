@@ -717,7 +717,7 @@ class _OrgPickerUI:
             tk.Label(mb, text="运行模式", bg=ui_kit.CARD, fg=ui_kit.MUTED,
                      font=(fam, ui_kit.F_CAPTION)).pack(anchor="w", pady=(0, 4))
             self.mode_seg = ui_kit.SegmentedControl(
-                mb, (("dry", "干跑"), ("live", "正式"), ("fill", "调试")),
+                mb, (("live", "正式"), ("dry", "干跑"), ("fill", "调试")),
                 variable=self.mode_var, command=self.on_mode_change,
                 outer_bg=ui_kit.CARD, font=(fam, ui_kit.F_CAPTION), height=30, width=150,
             )

@@ -431,6 +431,19 @@ def test_ui_picker_and_dialogs_smoke():
         check("UI 启动界面窗口不因新增账号条而超高（请求高度在屏幕内）",
               root.winfo_reqheight() <= max(400, root.winfo_screenheight() - 20),
               f"req={root.winfo_reqheight()} screen={root.winfo_screenheight()}")
+        check("启动界面模式顺序：正式在干跑前（正式 / 干跑 / 调试），默认选中正式",
+              [t for _v, t in ui.mode_seg._opts] == ["正式", "干跑", "调试"] and ui.mode_var.get() == "live",
+              f"{ui.mode_seg._opts} {ui.mode_var.get()}")
+        old_op = pk._org_picker
+        seen_pl = {}
+        pk._org_picker = lambda config, **kw: (seen_pl.update(kw), None)[1]
+        try:
+            pk.pick_launch(cfg)
+        finally:
+            pk._org_picker = old_op
+        check("pick_launch 默认正式模式 + 连续处理",
+              seen_pl.get("dry_run") is False and seen_pl.get("max_orders") == 0
+              and seen_pl.get("interactive") is True, str(seen_pl))
 
         # 对话框只构建不保存：临时替换 wait_window，避免真实修改 credentials.json
         old_wait = root.wait_window

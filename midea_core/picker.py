@@ -124,7 +124,7 @@ def pick_launch(config, parallel_tabs=1):
     """双击 exe / --gui：弹出启动界面，选择运行模式、处理数量、并行标签页数量与库存组织（右上角可进「编辑规格表」）。
     返回 {"orgs", "dry_run", "max", "fill_only", "loop", "parallel_tabs", "config"}（config 为关闭编辑器后刷新过的规格表）；
     取消/无法显示窗口返回 None。"""
-    return _org_picker(config, dry_run=True, max_orders=1, fill_only="", interactive=True,
+    return _org_picker(config, dry_run=False, max_orders=0, fill_only="", interactive=True,
                        parallel_tabs=parallel_tabs)
 
 from . import picker_links as _picker_links  # noqa: E402
