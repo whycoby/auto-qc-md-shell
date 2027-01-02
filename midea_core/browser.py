@@ -13,6 +13,15 @@ from .constants import CDP_PORT, FORM_HASH, QUERY_HASH
 
 PROFILE_DIR = paths.PROFILE_DIR
 
+# 无头执行开关（启动界面「无头执行」勾选 / --headless）：True 时 ensure_chrome 用 --headless=new 启动，不显示浏览器窗口
+HEADLESS = False
+
+
+def set_headless(on=True):
+    """设置无头执行开关（True=不显示浏览器窗口，后台执行）。"""
+    global HEADLESS
+    HEADLESS = bool(on)
+
 CHROME_CANDIDATES = (
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
     r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
@@ -50,6 +59,52 @@ def _cdp_alive(port=CDP_PORT):
         return False
 
 
+def _cdp_version(port=CDP_PORT):
+    """读 CDP /json/version 的 JSON（失败返回 None）。"""
+    import json
+    import urllib.request
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/json/version", timeout=1.5) as r:
+            return json.loads(r.read().decode("utf-8", "replace"))
+    except Exception:
+        return None
+
+
+def _cdp_is_headless(port=CDP_PORT):
+    """端口上的 Chrome 是否无头（/json/version 的 User-Agent 含 Headless）。"""
+    v = _cdp_version(port) or {}
+    return "headless" in str(v.get("User-Agent") or "").lower()
+
+
+def _close_chrome_for_profile():
+    """关闭使用本程序 profile（.chrome-bot）的 Chrome 进程（只关本程序 profile 的，不动用户自己的 Chrome）。
+    返回被关闭的进程数（0 表示没找到或失败）。"""
+    if os.name != "nt":
+        return 0
+    ps = (
+        "Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | "
+        "Where-Object { $_.CommandLine -and ($_.CommandLine -like '*--user-data-dir*') -and "
+        "($_.CommandLine -like '*chrome-bot*') } | ForEach-Object { $_.ProcessId }"
+    )
+    try:
+        out = subprocess.run(
+            ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps],
+            capture_output=True, text=True, timeout=15,
+        ).stdout or ""
+    except Exception:
+        return 0
+    pids = [int(line.strip()) for line in out.splitlines() if line.strip().isdigit()]
+    n = 0
+    for pid in pids:
+        try:
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)],
+                           capture_output=True, timeout=10)
+            n += 1
+        except Exception:
+            pass
+    return n
+
+
 def _port_open(port=CDP_PORT):
     import socket
     try:
@@ -60,9 +115,24 @@ def _port_open(port=CDP_PORT):
 
 
 def ensure_chrome(port=CDP_PORT):
-    """确保调试端口（默认 9222）的 Chrome 在跑；不在则用独立进程拉起（不随本脚本退出而关闭）。"""
+    """确保调试端口（默认 9222）的 Chrome 在跑；不在则用独立进程拉起（不随本脚本退出而关闭）。
+    HEADLESS=True 时用 --headless=new 无头启动（不显示窗口）；端口上已有可见 Chrome 时先关闭本程序 profile 的 Chrome 再重启为无头。"""
     if _cdp_alive(port):
-        return False
+        cur_headless = _cdp_is_headless(port)
+        if HEADLESS == cur_headless:
+            return False
+        # 现有 Chrome 与本次运行方式（无头 / 有头）不一致：关闭本程序 profile 的 Chrome 后按本次方式重启
+        if not _close_chrome_for_profile():
+            raise RuntimeError(
+                f"调试端口 {port} 上已有{'无头' if cur_headless else '可见'} Chrome，且不是本程序 profile 启动的，"
+                f"无法切换{'无头' if HEADLESS else '有头'}执行；请先手动关闭该浏览器再重试")
+        log(f"已关闭端口 {port} 上的{'无头' if cur_headless else '可见'} Chrome，"
+            f"按本次方式（{'无头' if HEADLESS else '有头'}）重新启动")
+        deadline = time.time() + 10
+        while time.time() < deadline and _cdp_alive(port):
+            time.sleep(0.2)
+        if _cdp_alive(port):
+            raise RuntimeError(f"调试端口 {port} 上的 Chrome 未能关闭，无法切换执行方式")
     if _port_open(port):
         # 端口已监听但不是可用的 CDP：可能是刚启动的 Chrome 尚未就绪，也可能是其它程序占用
         for _ in range(4):
@@ -84,13 +154,18 @@ def ensure_chrome(port=CDP_PORT):
         clear_session_ready()
     except Exception:
         pass
-    log(f"启动 Chrome: {exe}  profile={PROFILE_DIR}")
+    log(f"启动 Chrome: {exe}  profile={PROFILE_DIR}" + ("（无头执行，不显示窗口）" if HEADLESS else ""))
+    chrome_args = [
+        exe, f"--remote-debugging-port={port}", f"--user-data-dir={PROFILE_DIR}",
+        "--no-first-run", "--no-default-browser-check",
+        "--disable-background-timer-throttling", "--disable-backgrounding-occluded-windows",
+        "--disable-renderer-backgrounding",
+        "--window-size=1600,1000", "--window-position=40,40",
+    ]
+    if HEADLESS:
+        chrome_args.append("--headless=new")
     subprocess.Popen(
-        [exe, f"--remote-debugging-port={port}", f"--user-data-dir={PROFILE_DIR}",
-         "--no-first-run", "--no-default-browser-check",
-         "--disable-background-timer-throttling", "--disable-backgrounding-occluded-windows",
-         "--disable-renderer-backgrounding",
-         "--window-size=1600,1000", "--window-position=40,40"],
+        chrome_args,
         creationflags=flags, close_fds=True,
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )

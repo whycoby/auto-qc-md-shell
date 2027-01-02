@@ -177,6 +177,7 @@ class _OrgPickerUI:
         self.loop_var = tk.BooleanVar(master=root, value=self.init_loop)
         self.parallel_var = tk.StringVar(master=root, value=str(self.init_parallel))
         self.retry_var = tk.BooleanVar(master=root, value=False)
+        self.headless_var = tk.BooleanVar(master=root, value=False)
         self.retry_chk = None
         self.order_desc_var = tk.StringVar(master=root, value="按下方列表顺序逐组织执行")
         self.mode_desc_var = tk.StringVar(master=root, value="")
@@ -427,6 +428,8 @@ class _OrgPickerUI:
         self.result["parallel_tabs"] = 1 if mode == "fill" else self.cur_parallel()
         _rv = getattr(self, "retry_var", None)
         self.result["retry_failed"] = bool(_rv.get()) if (self.interactive and mode != "fill" and _rv is not None) else False
+        _hv = getattr(self, "headless_var", None)
+        self.result["headless"] = bool(_hv.get()) if (self.interactive and _hv is not None) else False
         self.result["orgs"] = chosen
         self.result["config"] = self.config
         self.root.destroy()
@@ -777,6 +780,12 @@ class _OrgPickerUI:
             self.retry_chk = ui_kit.Switch(retry_row, variable=self.retry_var, command=self.on_retry_change,
                                            outer_bg=ui_kit.CARD, state=("normal" if n_fail else "disabled"))
             self.retry_chk.pack(side="right")
+            headless_row = tk.Frame(ob, bg=ui_kit.CARD)
+            headless_row.pack(fill="x", pady=(4, 0))
+            tk.Label(headless_row, text="无头执行（不显示浏览器）", bg=ui_kit.CARD, fg=ui_kit.INK,
+                     font=(fam, ui_kit.F_CAPTION)).pack(side="left")
+            self.headless_chk = ui_kit.Switch(headless_row, variable=self.headless_var, outer_bg=ui_kit.CARD)
+            self.headless_chk.pack(side="right")
         else:
             mode_text = MODE_STYLES[self.init_mode][2]
             if self.init_loop and self.init_mode == "live":

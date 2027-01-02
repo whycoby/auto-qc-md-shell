@@ -62,11 +62,8 @@ def _org_picker(config, dry_run=False, max_orders=1, fill_only=False, interactiv
     界面控件与事件回调见 _OrgPickerUI。"""
     catalog, allowed, skipped, n_orgs = picker_catalog(config)
     if not catalog:
-        if not interactive:
-            log("规格表没有可执行的库存组织（orgs 映射为空或脚本集缺失），无法勾选；请用 --org 指定")
-            return None
-        log("规格表为空：可在启动界面点右上角「编辑规格表」→「库存组织管理」→「拉取平台组织」生成组织与物料数据；"
-            "已有 material_specs.json 时放到程序同目录即可直接使用")
+        log("规格表没有可执行的库存组织（orgs 映射为空或脚本集缺失），无法勾选；请用 --org 指定")
+        return None
     if tk is None:
         log(f"无法加载图形选择窗口（tkinter 不可用: {_TK_IMPORT_ERROR}）；请改用 --org 指定组织，例如 --org INV_X07,INV_X08")
         return None
@@ -101,6 +98,8 @@ def _org_picker(config, dry_run=False, max_orders=1, fill_only=False, interactiv
     if interactive:
         mode = "fill" if result.get("fill_only") else ("dry" if result.get("dry_run") else "live")
         log(f"运行方式: {MODE_STYLES[mode][0]} · {MODE_STYLES[mode][1]}")
+        if result.get("headless"):
+            log("无头执行: 开启（不显示浏览器窗口，后台运行，进度看日志）")
         if result.get("loop"):
             log("挂机模式: 开启（一轮结束后自动开始下一轮，直到手动停止或关闭窗口）")
         if mode == "fill":

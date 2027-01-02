@@ -604,6 +604,7 @@ def _build_arg_parser():
     ap.add_argument("--cli", action="store_true", help="强制按命令行方式运行（打包后的 exe 带未知参数/误拖文件时默认进图形界面，加 --cli 才严格按命令行解析）")
     ap.add_argument("--max", type=int, default=1, help="每个组织最多处理多少单（挂机模式下为每轮上限），0=每个组织直到无可处理单据")
     ap.add_argument("--loop", action="store_true", help="挂机模式（仅正式提交）：一轮结束后自动开始下一轮，无单或异常时等待 --loop-interval 秒后重试，一直循环直到按 Ctrl+C 或关闭窗口停止")
+    ap.add_argument("--headless", action="store_true", help="无头执行：用无头 Chrome（--headless=new）后台运行，不显示浏览器窗口，进度看日志（启动界面「无头执行」勾选等效）")
     ap.add_argument("--loop-interval", type=float, default=LOOP_IDLE_INTERVAL, metavar="SEC", help=f"挂机模式无单/异常后的等待秒数，默认 {LOOP_IDLE_INTERVAL:g}（最小 {LOOP_INTERVAL_MIN:g}）")
     ap.add_argument("--loop-rounds", type=int, default=0, metavar="N", help="挂机模式最多运行 N 轮后自动正常结束（默认 0=一直循环直到手动停止；用于巡检或受控测试）")
     ap.add_argument("--parallel-tabs", type=int, default=1, metavar="N", help="并行标签页数量，默认 1（串行），最多 10；同一个 Chrome 多专用标签页按组织和物料共享认领任务并行填表（--fill-only 固定 1 个）")
@@ -715,15 +716,15 @@ def main():
         if not _argv_has_option(argv, "--password") and not _argv_has_option(argv, "--password-stdin"):
             args.password = credentials.GSC_PASS
     else:
-        if not (config.get("orgs") or {}) or not (config.get("sets") or {}):
-            log("规格表为空：没有可执行的组织与物料。请运行 --gui 打开启动界面，点右上角「编辑规格表」按提示生成数据；"
-                "或把现成的 material_specs.json 放到程序同目录后再运行。")
-            return
         orgs_arg = _collect_orgs_arg(args)
         if not orgs_arg:
             ap.error("--org 不能为空")
 
     _normalize_run_mode(args)
+    if getattr(args, "headless", False):
+        from . import browser as browser_mod
+        browser_mod.set_headless(True)
+        log("无头执行: 开启（不显示浏览器窗口，后台运行，进度看日志）")
     args.parallel_tabs = clamp_parallel_tabs(getattr(args, "parallel_tabs", 1))
     if args.fill_only and args.parallel_tabs > 1:
         log("提示: 调试填表只处理单个物料，固定使用 1 个标签页（已忽略并行标签页设置）")
@@ -816,6 +817,7 @@ def _launch_gui_flow(config, args, argv, frozen):
     args.loop = bool(picked_launch.get("loop"))
     args.parallel_tabs = clamp_parallel_tabs(picked_launch.get("parallel_tabs", getattr(args, "parallel_tabs", 1)))
     args.retry_failed = bool(picked_launch.get("retry_failed"))
+    args.headless = bool(picked_launch.get("headless"))
     if args.fill_only:
         args.parallel_tabs = 1
     # 在启动界面里进过编辑器并保存了平台账号：自动登录改用最新账号（显式 --username/--password 优先）

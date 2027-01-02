@@ -1,5 +1,16 @@
 # 更新日志
 
+## 2026.12.26.29
+
+无头执行（不显示浏览器窗口，后台运行，进度看日志）：
+
+- 启动界面「执行顺序」卡片新增「无头执行（不显示浏览器）」开关（默认关闭）；勾选后 result["headless"]=True，经 picker → cli 传给 browser.set_headless(True)。
+- 新增命令行参数 `--headless`（与启动界面勾选等效）。
+- `browser.ensure_chrome`：HEADLESS 时用 `--headless=new` 启动 Chrome；若 9222 上现有 Chrome 与本次方式（无头/有头）不一致，先关闭本程序 profile（.chrome-bot）的 Chrome 再按本次方式重启（不动用户自己的 Chrome）；已有同方式 Chrome 直接复用。
+- 登录沿用 .chrome-bot profile 登录态；未登录时自动登录（credentials.json 账号密码）照常工作。
+- 实测：`--cli --headless` 干跑一单：无头启动 → 自动登录 → 进入模块 → 查询正常；无头/有头互切正常。
+- 自检 608/608 通过。
+
 ## 2026.12.26.28
 
 启动界面（按 apple-design 理念）：

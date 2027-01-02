@@ -393,6 +393,55 @@ def test_inspection():
           ui_retry.vars_by_org["INV_X07"].get() is True and ui_retry.vars_by_org["INV_X01"].get() is False,
           str({k: v.get() for k, v in ui_retry.vars_by_org.items()}))
 
+    # 无头执行：browser.set_headless 开关、_cdp_is_headless 判断、启动界面 headless 结果与接线
+    from midea_core import browser as mi_browser
+    old_headless = mi_browser.HEADLESS
+    mi_browser.set_headless(True)
+    check("无头执行: set_headless(True) 打开无头开关", mi_browser.HEADLESS is True)
+    mi_browser.set_headless(False)
+    check("无头执行: set_headless(False) 关闭无头开关", mi_browser.HEADLESS is False)
+    mi_browser.HEADLESS = old_headless
+
+    old_ver = mi_browser._cdp_version
+    try:
+        mi_browser._cdp_version = lambda port=9222: {"User-Agent": "Mozilla/5.0 HeadlessChrome/159.0.0.0 Safari/537.36"}
+        hl1 = mi_browser._cdp_is_headless(9222)
+        mi_browser._cdp_version = lambda port=9222: {"User-Agent": "Mozilla/5.0 Chrome/159.0.0.0 Safari/537.36"}
+        hl2 = mi_browser._cdp_is_headless(9222)
+    finally:
+        mi_browser._cdp_version = old_ver
+    check("无头执行: _cdp_is_headless 按 User-Agent 判断无头/有头", hl1 is True and hl2 is False)
+
+    ui_headless = object.__new__(mi._OrgPickerUI)
+    ui_headless.run_btn = {"state": "normal"}
+    ui_headless.allowed = ["INV_X01"]
+    ui_headless.vars_by_org = {"INV_X01": _FakeVar(True)}
+    ui_headless.interactive = True
+    ui_headless.fam = "Segoe UI"
+    ui_headless.mode_var = _FakeVar("live")
+    ui_headless.max_var = _FakeVar(1)
+    ui_headless.item_var = _FakeVar("")
+    ui_headless.loop_var = _FakeVar(False)
+    ui_headless.headless_var = _FakeVar(True)
+    ui_headless.parallel_var = _FakeVar("1")
+    ui_headless.result = {"orgs": None}
+    ui_headless.config = {"sets": {}, "orgs": {}}
+    ui_headless.root = types.SimpleNamespace(destroy=lambda: None)
+    mi_picker_ui._confirm_alert = lambda *a, **k: True
+    try:
+        ui_headless.on_run()
+    finally:
+        mi_picker_ui._confirm_alert = _orig_ask
+    check("无头执行: 启动界面勾选「无头执行」后 result.headless=True",
+          ui_headless.result.get("headless") is True and ui_headless.result.get("orgs") == ["INV_X01"],
+          str(ui_headless.result))
+
+    br_src = inspect.getsource(mi_browser)
+    cli_src = inspect.getsource(mi_cli)
+    check("无头执行: ensure_chrome 无头时加 --headless=new；cli 提供 --headless 并传给 browser.set_headless",
+          '"--headless=new"' in br_src and "set_headless" in cli_src
+          and '"--headless"' in cli_src and 'picked_launch.get("headless")' in cli_src)
+
     # _launch_gui_flow 把启动界面的挂机选择带入 args.loop
     old_pick_launch, old_stdout_usable = mi_cli.pick_launch, mi_console._STDOUT_USABLE
     try:
