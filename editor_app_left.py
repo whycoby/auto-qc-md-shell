@@ -180,8 +180,8 @@ class _LeftMixin:
             gh = tk.Frame(self.left_list, bg=CARD)
             gh.pack(fill="x", pady=(0 if gi == 0 else 4, 2))
             tk.Frame(gh, bg=accent, width=3, height=14).pack(side="left", padx=(0, 6))
-            tk.Label(gh, text=str(sname), bg=CARD, fg=INK, font=(fam, 10, "bold")).pack(side="left")
-            gmeta = tk.Label(gh, text="", bg=CARD, fg=MUTED, font=(fam, 8))
+            tk.Label(gh, text=str(sname), bg=CARD, fg=INK, font=(fam, 12, "bold")).pack(side="left")
+            gmeta = tk.Label(gh, text="", bg=CARD, fg=MUTED, font=(fam, 10))
             gmeta.pack(side="right")
             self._group_meta[sname] = (gmeta, accent)
             for org, cn in items:
@@ -193,12 +193,12 @@ class _LeftMixin:
                 inner.pack(side="left", fill="x", expand=True, padx=(7, 6), pady=2)
                 top = tk.Frame(inner, bg=CARD)
                 top.pack(fill="x")
-                code_lbl = tk.Label(top, text=org, bg=CARD, fg=INK, font=(self.mono, 9, "bold"))
+                code_lbl = tk.Label(top, text=org, bg=CARD, fg=INK, font=(self.mono, 11, "bold"))
                 code_lbl.pack(side="left")
-                meta_lbl = tk.Label(top, text="", bg=CARD, fg=MUTED, font=(fam, 7))
+                meta_lbl = tk.Label(top, text="", bg=CARD, fg=MUTED, font=(fam, 9))
                 meta_lbl.pack(side="right")
-                name_lbl = _wrapped_label(inner, text=cn, bg=CARD, fg=MUTED, font=(fam, 8),
-                                          justify="left", anchor="w", wraplength=196)
+                name_lbl = _wrapped_label(inner, text=cn, bg=CARD, fg=MUTED, font=(fam, 10),
+                                          justify="left", anchor="w", wraplength=250)
                 name_lbl.pack(fill="x")
                 for w in (card, bar, inner, top, code_lbl, meta_lbl, name_lbl):
                     w.bind("<Button-1>", lambda e, o=org: self.select_org(o))
@@ -213,20 +213,20 @@ class _LeftMixin:
             box = tk.Frame(self.left_list, bg=CARD)
             box.pack(fill="x", pady=(5, 0))
             tk.Frame(box, bg=LINE, height=1).pack(fill="x", pady=(0, 4))
-            tk.Label(box, text="按规则不执行", bg=CARD, fg=MUTED, font=(fam, 8, "bold")).pack(anchor="w")
+            tk.Label(box, text="按规则不执行", bg=CARD, fg=MUTED, font=(fam, 10, "bold")).pack(anchor="w")
             for org, cn, _reason in skipped:
                 text = f"{org}  {cn}" if cn else org
-                tk.Label(box, text=text, bg=CARD, fg=HINT, font=(fam, 8), anchor="w",
-                         justify="left", wraplength=196).pack(anchor="w", pady=(1, 0))
+                tk.Label(box, text=text, bg=CARD, fg=HINT, font=(fam, 10), anchor="w",
+                         justify="left", wraplength=250).pack(anchor="w", pady=(1, 0))
         unassigned = self._unassigned_sets()
         if unassigned:
             ubox = tk.Frame(self.left_list, bg=CARD)
             ubox.pack(fill="x", pady=(6, 0))
             tk.Frame(ubox, bg=LINE, height=1).pack(fill="x", pady=(0, 4))
-            tk.Label(ubox, text="未分配脚本集", bg=CARD, fg=MUTED, font=(fam, 8, "bold")).pack(anchor="w")
+            tk.Label(ubox, text="未分配脚本集", bg=CARD, fg=MUTED, font=(fam, 10, "bold")).pack(anchor="w")
             tk.Label(
                 ubox, text="暂未映射到库存组织，点击可编辑物料规格", bg=CARD, fg=HINT,
-                font=(fam, 7), anchor="w", justify="left", wraplength=196,
+                font=(fam, 9), anchor="w", justify="left", wraplength=250,
             ).pack(anchor="w", pady=(0, 2))
             for sname in unassigned:
                 card = tk.Frame(ubox, bg=CARD, cursor="hand2")
@@ -237,12 +237,12 @@ class _LeftMixin:
                 inner.pack(side="left", fill="x", expand=True, padx=(7, 6), pady=2)
                 top = tk.Frame(inner, bg=CARD)
                 top.pack(fill="x")
-                name_lbl = tk.Label(top, text=sname, bg=CARD, fg=INK, font=(fam, 9, "bold"))
+                name_lbl = tk.Label(top, text=sname, bg=CARD, fg=INK, font=(fam, 11, "bold"))
                 name_lbl.pack(side="left")
-                meta_lbl = tk.Label(top, text="", bg=CARD, fg=MUTED, font=(fam, 7))
+                meta_lbl = tk.Label(top, text="", bg=CARD, fg=MUTED, font=(fam, 9))
                 meta_lbl.pack(side="right")
                 sub_lbl = tk.Label(inner, text="未分配 · 点击编辑物料规格", bg=CARD, fg=MUTED,
-                                   font=(fam, 8), anchor="w")
+                                   font=(fam, 10), anchor="w")
                 sub_lbl.pack(fill="x")
                 for w in (card, bar, inner, top, name_lbl, meta_lbl, sub_lbl):
                     w.bind("<Button-1>", lambda e, s=sname: self.select_set(s))

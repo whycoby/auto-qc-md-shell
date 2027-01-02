@@ -19,13 +19,14 @@ from editor_core import (
 from editor_batch import (
     BackgroundJob, fetch_platform_orgs_via_inspection, resolve_inspection_command,
 )
+from midea_core import ui_kit
 
 # ---------------------------------------------------------------- 新增 / 编辑物料对话框
 
 
 def _form_label(form, row, text, fam):
     """表单行标题标签（小号灰字，贴左）。"""
-    tk.Label(form, text=text, bg=CARD, fg=TEXT2, font=(fam, 9), anchor="w").grid(
+    tk.Label(form, text=text, bg=CARD, fg=TEXT2, font=(fam, 11), anchor="w").grid(
         row=row, column=0, sticky="w", pady=(0, 2))
 
 
@@ -33,7 +34,7 @@ def _form_entry(parent, var, fam, width=34, font=None):
     """描边输入框（外框 + Entry）：返回 (外框, Entry)。"""
     wrapf = tk.Frame(parent, bg=CARD, highlightthickness=1, highlightbackground=BORDER, highlightcolor=BLUE)
     e = tk.Entry(wrapf, textvariable=var, bd=0, relief="flat", bg=CARD, fg=INK,
-                 insertbackground=INK, font=font or (fam, 9), width=width,
+                 insertbackground=INK, font=font or (fam, 11), width=width,
                  disabledbackground=CARD_ALT, disabledforeground=HINT)
     e.pack(fill="x", padx=7, pady=4)
     return wrapf, e
@@ -79,13 +80,12 @@ class BaseDialog(tk.Toplevel):
     def _build_dialog_body(self, fam, title, desc, wrap=430, grid_weight=True):
         """弹窗通用外壳：描边卡片 + 标题 + 说明文字 + 表单容器。
         返回 (body, form)：body 用于放错误提示与底部按钮，form 放输入行（默认启用第 0 列伸缩）。"""
-        wrapf = tk.Frame(self, bg=CARD, highlightthickness=1, highlightbackground=LINE)
+        wrapf = ui_kit.RoundedCard(self, fill=CARD, outer_bg=BG, padx=18, pady=16)
         wrapf.pack(fill="both", expand=True, padx=12, pady=12)
-        body = tk.Frame(wrapf, bg=CARD)
-        body.pack(fill="both", expand=True, padx=18, pady=16)
-        tk.Label(body, text=title, bg=CARD, fg=INK, font=(fam, 13, "bold")).pack(anchor="w")
+        body = wrapf.body
+        tk.Label(body, text=title, bg=CARD, fg=INK, font=(fam, 15, "bold")).pack(anchor="w")
         _wrapped_label(
-            body, bg=CARD, fg=MUTED, font=(fam, 8), justify="left", wraplength=wrap, text=desc,
+            body, bg=CARD, fg=MUTED, font=(fam, 10), justify="left", wraplength=wrap, text=desc,
         ).pack(fill="x", pady=(2, 10))
         form = tk.Frame(body, bg=CARD)
         form.pack(fill="x")
@@ -132,25 +132,33 @@ class BaseDialog(tk.Toplevel):
             pass
 
 
+def _btn_outer_bg(parent):
+    try:
+        bg = parent.cget("bg")
+        if bg:
+            return bg
+    except Exception:
+        pass
+    return CARD
+
+
 def _primary_btn(parent, text, command, fam, small=False):
-    return tk.Button(
-        parent, text=text, command=command, bg=BLUE, fg=WHITE,
-        activebackground=BLUE_HOVER, activeforeground=WHITE,
-        relief="flat", bd=0, highlightthickness=0,
-        padx=10 if small else 14, pady=3 if small else 6,
-        font=(fam, 8 if small else 9, "bold"), cursor="hand2",
+    return ui_kit.PillButton(
+        parent, text, command, variant="primary",
+        font=(fam, ui_kit.F_CAPTION if small else ui_kit.F_BODY, "bold"),
+        outer_bg=_btn_outer_bg(parent),
+        padx=12 if small else 16, pady=5 if small else 8,
     )
 
 
 def _ghost_btn(parent, text, command, fam, small=False, danger=False, blue=False):
     fg = DANGER if danger else (BLUE if blue else TEXT2)
-    hover = RED_BG if danger else (SOFT_BG if blue else BTN_HOVER_BG)
-    return tk.Button(
-        parent, text=text, command=command, bg=CARD, fg=fg,
-        activebackground=hover, activeforeground=fg,
-        relief="flat", bd=0, highlightthickness=1, highlightbackground=BORDER,
-        highlightcolor=BORDER, padx=8 if small else 12, pady=3 if small else 6,
-        font=(fam, 8 if small else 9, "bold"), cursor="hand2",
+    return ui_kit.PillButton(
+        parent, text, command, variant="ghost",
+        font=(fam, ui_kit.F_CAPTION if small else ui_kit.F_BODY, "bold"),
+        outer_bg=_btn_outer_bg(parent),
+        padx=6 if small else 12, pady=4 if small else 6,
+        fg=fg,
     )
 
 

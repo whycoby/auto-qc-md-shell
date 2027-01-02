@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""启动界面的「全局设置」输入条（样式与「平台账号」条一致）。
+"""启动界面的「全局设置」输入条（Apple 风格圆角卡片，与「平台账号」条一致）。
 
 检验员 / 批次后缀 直接显示在启动界面「平台账号」下方，
 点「保存设置」写回 material_specs.json 顶层 settings（校验与备份复用 settings_ui）。
@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import tkinter as tk
 
+from . import ui_kit
 from .account_bar import DEFAULT_PALETTE
 
 
@@ -28,47 +29,39 @@ class SettingsBar:
 
     # ---------------- 构建
 
-    def _entry(self, parent, var, width):
-        p = self.pal
-        entry = tk.Entry(
-            parent, textvariable=var, width=width, bd=0, relief="flat",
-            bg=p["card_alt"], fg=p["ink"], insertbackground=p["ink"], font=(self.fam, 9),
-            highlightthickness=1, highlightbackground=p["border"], highlightcolor=p["accent"],
-        )
-        entry.pack(side="left", padx=(4, 8), ipady=3)
-        entry.bind("<Return>", lambda _e: self.save())
-        return entry
-
     def _field(self, parent, label, width):
         p = self.pal
-        tk.Label(parent, text=label, bg=p["card"], fg=p["text2"], font=(self.fam, 9)).pack(side="left")
+        fam = self.fam
+        tk.Label(parent, text=label, bg=p["card"], fg=p["text2"], font=(fam, ui_kit.F_BODY)).pack(side="left")
         var = tk.StringVar(master=self.root)
-        entry = self._entry(parent, var, width)
+        entry = ui_kit.FilledEntry(parent, textvariable=var, width=width, height=30,
+                                   outer_bg=p["card"], fill=p["card_alt"], font=(fam, ui_kit.F_BODY))
+        entry.pack(side="left", padx=(6, 12))
+        entry.bind("<Return>", lambda _e: self.save())
         return var, entry
 
     def _build(self, parent):
         p = self.pal
         fam = self.fam
-        card = tk.Frame(parent, bg=p["card"], highlightthickness=1, highlightbackground=p["border"])
+        card = ui_kit.RoundedCard(parent, fill=p["card"], outer_bg=ui_kit.BG, border=p["border"],
+                                  padx=12, pady=8)
         card.pack(fill="x", padx=self._padx, pady=self._pady)
         self.card = card
-        inner = tk.Frame(card, bg=p["card"])
-        inner.pack(fill="x", padx=10, pady=5)
+        inner = card.body
 
-        tk.Label(inner, text="全局设置", bg=p["card"], fg=p["ink"], font=(fam, 9, "bold")).pack(side="left")
-        tk.Label(inner, text="填表参数", bg=p["card"], fg=p["muted"], font=(fam, 8)).pack(side="left", padx=(6, 10))
+        tk.Label(inner, text="全局设置", bg=p["card"], fg=p["ink"], font=(fam, ui_kit.F_BODY, "bold")).pack(
+            side="left", padx=(0, 12))
 
-        self.inspector_var, self.inspector_entry = self._field(inner, "检验员", 10)
-        self.suffix_var, self.suffix_entry = self._field(inner, "批次后缀", 8)
+        self.inspector_var, self.inspector_entry = self._field(inner, "检验员", 112)
+        self.suffix_var, self.suffix_entry = self._field(inner, "批次后缀", 112)
 
-        self.save_btn = tk.Button(
-            inner, text="保存设置", command=self.save,
-            bg=p["accent"], fg="#ffffff", activebackground=p["accent_hover"], activeforeground="#ffffff",
-            relief="flat", bd=0, padx=10, pady=3, font=(fam, 9, "bold"), cursor="hand2",
+        self.save_btn = ui_kit.PillButton(
+            inner, "保存设置", self.save, variant="primary", font=(fam, ui_kit.F_CAPTION, "bold"),
+            outer_bg=p["card"], padx=12, pady=5,
         )
         self.save_btn.pack(side="left")
-        self.status_lbl = tk.Label(inner, text="", bg=p["card"], fg=p["muted"], font=(fam, 8), anchor="e")
-        self.status_lbl.pack(side="right", padx=(6, 0))
+        self.status_lbl = tk.Label(inner, text="", bg=p["card"], fg=p["muted"], font=(fam, ui_kit.F_CAPTION), anchor="e")
+        self.status_lbl.pack(side="right", padx=(10, 0))
 
     # ---------------- 读取 / 保存
 

@@ -51,7 +51,7 @@ class AddMaterialDialog(BaseDialog):
         self._build_mode_field(form, fam)
         self._build_copy_fields(form, fam)
 
-        self.err_lbl = _wrapped_label(body, text="", bg=CARD, fg=DANGER, font=(fam, 8), justify="left",
+        self.err_lbl = _wrapped_label(body, text="", bg=CARD, fg=DANGER, font=(fam, 10), justify="left",
                                       anchor="w", wraplength=372)
         self.err_lbl.pack(fill="x", pady=(6, 8))
         self.ok_btn = _dialog_buttons(body, fam, "保存" if self._editing else "添加", self._submit, self._cancel)
@@ -79,7 +79,7 @@ class AddMaterialDialog(BaseDialog):
         wrapf.grid(row=1, column=0, sticky="ew")
         code_hint = ("6–24 位数字（现有物料均为 14 位）；改名后原行规格保留在新编码下"
                      if self._editing else "6–24 位数字（现有物料均为 14 位）")
-        tk.Label(form, text=code_hint, bg=CARD, fg=MUTED, font=(fam, 8)).grid(
+        tk.Label(form, text=code_hint, bg=CARD, fg=MUTED, font=(fam, 10)).grid(
             row=2, column=0, sticky="w", pady=(2, 8))
 
     def _build_mode_field(self, form, fam):
@@ -87,11 +87,11 @@ class AddMaterialDialog(BaseDialog):
         _form_label(form, 3, "模式", fam)
         self.mode_combo = ttk.Combobox(
             form, textvariable=self.mode_var, state="readonly", values=[MODE_LABELS[m] for m in MODES],
-            font=(fam, 9), style="Spec.TCombobox", width=28,
+            font=(fam, 11), style="Spec.TCombobox", width=28,
         )
         self.mode_combo.grid(row=4, column=0, sticky="ew")
         tk.Label(
-            form, bg=CARD, fg=MUTED, font=(fam, 8), justify="left",
+            form, bg=CARD, fg=MUTED, font=(fam, 10), justify="left",
             text="正常填表=按行规格填写；纯提交=无测量项；空操作=不填不提交",
         ).grid(row=5, column=0, sticky="w", pady=(2, 8))
 
@@ -100,7 +100,7 @@ class AddMaterialDialog(BaseDialog):
         self.copy_cb = None
         if self._editing:
             tk.Label(
-                form, bg=CARD, fg=MUTED, font=(fam, 8), justify="left", anchor="w",
+                form, bg=CARD, fg=MUTED, font=(fam, 10), justify="left", anchor="w",
                 text="改名仅替换物料编码；同一脚本集内编码不能重复。",
             ).grid(row=6, column=0, sticky="w", pady=(0, 4))
             return
@@ -110,7 +110,7 @@ class AddMaterialDialog(BaseDialog):
             copy_text = f"复制物料 {self._current_code} 的全部行规格（{n_rows} 行，独立副本）"
         self.copy_cb = tk.Checkbutton(
             form, text=copy_text, variable=self.copy_var, bg=CARD, fg=TEXT2,
-            activebackground=CARD, activeforeground=INK, selectcolor=CARD, font=(fam, 9),
+            activebackground=CARD, activeforeground=INK, selectcolor=CARD, font=(fam, 11),
             anchor="w", bd=0, highlightthickness=0, cursor="hand2",
         )
         self.copy_cb.grid(row=6, column=0, sticky="w", pady=(0, 4))
@@ -120,7 +120,7 @@ class AddMaterialDialog(BaseDialog):
             form,
             text="同时从平台摘取计量校验项目生成行规格草稿（优先读本地存档，未存档才拉取；草稿需核对后保存）",
             variable=self.fetch_var, bg=CARD, fg=TEXT2,
-            activebackground=CARD, activeforeground=INK, selectcolor=CARD, font=(fam, 8),
+            activebackground=CARD, activeforeground=INK, selectcolor=CARD, font=(fam, 10),
             anchor="w", justify="left", bd=0, highlightthickness=0, cursor="hand2",
         )
         self.fetch_cb.grid(row=7, column=0, sticky="w", pady=(0, 4))

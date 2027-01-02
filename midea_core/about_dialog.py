@@ -45,7 +45,7 @@ def show_about_dialog(root, fam):
         pass
     body = tk.Frame(top, bg="#FFFFFF")
     body.pack(fill="both", expand=True, padx=16, pady=12)
-    tk.Label(body, text="关于 / 诊断", bg="#FFFFFF", fg="#1F2937", font=(fam, 11, "bold"),
+    tk.Label(body, text="关于 / 诊断", bg="#FFFFFF", fg="#1F2937", font=(fam, 13, "bold"),
              anchor="w").pack(fill="x")
     text = tk.Text(body, width=78, height=11, font=("Consolas", 9), relief="solid", bd=1,
                    bg="#F8FAFC", fg="#1F2937", wrap="word", padx=8, pady=6)
@@ -53,7 +53,7 @@ def show_about_dialog(root, fam):
     text.config(state="disabled")
     text.pack(fill="both", expand=True, pady=(6, 10))
     msg_lbl = tk.Label(body, text="诊断包包含版本、配置校验、缓存概况、最近错误与日志尾部，不包含密码。",
-                       bg="#FFFFFF", fg="#6B7280", font=(fam, 8), anchor="w", justify="left", wraplength=520)
+                       bg="#FFFFFF", fg="#6B7280", font=(fam, 10), anchor="w", justify="left", wraplength=520)
     msg_lbl.pack(fill="x", pady=(0, 8))
 
     def _export():
@@ -95,12 +95,12 @@ def show_about_dialog(root, fam):
     btns.pack(fill="x")
     tk.Button(btns, text="导出诊断包", command=_export, bg="#2563EB", fg="#FFFFFF",
               activebackground="#1D4ED8", activeforeground="#FFFFFF", relief="flat",
-              font=(fam, 9, "bold"), padx=14, pady=5, cursor="hand2").pack(side="left")
+              font=(fam, 11, "bold"), padx=14, pady=5, cursor="hand2").pack(side="left")
     tk.Button(btns, text="打开日志目录", command=_open_logs, bg="#F3F4F6", fg="#374151",
-              activebackground="#E5E7EB", relief="flat", font=(fam, 9), padx=12, pady=5,
+              activebackground="#E5E7EB", relief="flat", font=(fam, 11), padx=12, pady=5,
               cursor="hand2").pack(side="left", padx=(8, 0))
     tk.Button(btns, text="关闭", command=_close, bg="#F3F4F6", fg="#374151",
-              activebackground="#E5E7EB", relief="flat", font=(fam, 9), padx=14, pady=5,
+              activebackground="#E5E7EB", relief="flat", font=(fam, 11), padx=14, pady=5,
               cursor="hand2").pack(side="right")
     try:
         ui_clipboard.install_clipboard_support(top)

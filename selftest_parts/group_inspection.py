@@ -214,6 +214,7 @@ def test_inspection():
             self.focused = 0
             self.packed = None
             self.text = ""
+            self.disabled = set()
         def cget(self, k):
             return self.cfg.get(k, "")
         def config(self, **kw):
@@ -226,6 +227,8 @@ def test_inspection():
             self.packed = False
         def set(self, v):
             self.text = v
+        def set_disabled_values(self, values):
+            self.disabled = set(values)
 
     ui_loop = object.__new__(mi._OrgPickerUI)
     ui_loop.run_btn = {"state": "normal"}
@@ -257,7 +260,7 @@ def test_inspection():
     ui_guard.loop_chk = _FakeUIWidget()
     ui_guard.item_row = _FakeUIWidget()
     ui_guard.item_entry = _FakeUIWidget()
-    ui_guard.max_btns = [_FakeUIWidget() for _ in range(4)]
+    ui_guard.max_seg = _FakeUIWidget()
     ui_guard.all_btn = _FakeUIWidget()
     ui_guard.count_var = _FakeUIWidget()
     ui_guard.run_btn = _FakeUIWidget()
@@ -269,15 +272,15 @@ def test_inspection():
     check("切到干跑：自动取消挂机、连续处理归一为 1 单、挂机复选框禁用",
           ui_guard.loop_var.get() is False and ui_guard.max_var.get() == 1
           and ui_guard.loop_chk.cfg.get("state") == "disabled"
-          and ui_guard.max_btns[-1].cfg.get("state") == "disabled"
+          and "0" in ui_guard.max_seg.disabled
           and "只填表" in ui_guard.mode_desc_var.text,
-          f"{ui_guard.loop_var.get()} {ui_guard.max_var.get()} {ui_guard.loop_chk.cfg} {ui_guard.max_btns[-1].cfg}")
+          f"{ui_guard.loop_var.get()} {ui_guard.max_var.get()} {ui_guard.loop_chk.cfg} {ui_guard.max_seg.disabled}")
     ui_guard.mode_var.set("live")
     ui_guard.on_mode_change()
     check("切回正式模式：挂机复选框恢复可用且保持未勾选",
           ui_guard.loop_chk.cfg.get("state") == "normal" and ui_guard.loop_var.get() is False
-          and ui_guard.max_btns[-1].cfg.get("state") == "normal",
-          f"{ui_guard.loop_chk.cfg} {ui_guard.max_btns[-1].cfg}")
+          and ui_guard.max_seg.disabled == set(),
+          f"{ui_guard.loop_chk.cfg} {ui_guard.max_seg.disabled}")
     ui_guard.loop_var.set(True)
     ui_guard.on_loop_change()
     check("正式模式勾选挂机：按钮文案切为「开始挂机运行」、计数提示含挂机",

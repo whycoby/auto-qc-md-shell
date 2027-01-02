@@ -11,6 +11,7 @@ from . import config as config_mod
 from . import paths
 from . import account_bar
 from . import settings_bar
+from . import ui_kit
 from .browser import _cdp_alive, find_chrome
 from .config import (CONFIG_LOAD_ERRORS, load_config, org_display, parse_org_list,
                      picker_catalog, spec_stats_text)
@@ -32,39 +33,39 @@ except Exception as _tk_exc:  # pragma: no cover
     tk = tkfont = ttk = messagebox = None
     _TK_IMPORT_ERROR = _tk_exc
 
-PK_WHITE = "#ffffff"
-PK_BG = "#f2f5fa"
-PK_CARD = PK_WHITE
-PK_INK = "#172033"
-PK_MUTED = "#667085"
-PK_LINE = "#e3e8f0"
-PK_BLUE = "#1256c4"
-PK_BLUE_HOVER = "#0b48ab"
-PK_ROW_HOVER = "#f7f9fc"
-PK_ROW_CHECKED = "#f3f7ff"
+PK_WHITE = ui_kit.ON_ACCENT
+PK_BG = ui_kit.BG
+PK_CARD = ui_kit.CARD
+PK_INK = ui_kit.INK
+PK_MUTED = ui_kit.MUTED
+PK_LINE = ui_kit.SEPARATOR
+PK_BLUE = ui_kit.ACCENT
+PK_BLUE_HOVER = ui_kit.ACCENT_HOVER
+PK_ROW_HOVER = ui_kit.HOVER_BG
+PK_ROW_CHECKED = ui_kit.SELECTED_BG
 PK_ACCENTS = ("#2563eb", "#0d9488", "#7c3aed", "#d97706", "#db2777", "#4f46e5")
-PK_HINT = "#98a2b3"
-PK_TEXT2 = "#344054"
-PK_BTN_ACTIVE_BG = "#f5f7fb"
-PK_BTN_ACTIVE_FG = "#1d2939"
-PK_BTN_DISABLED_FG = "#b9c3d4"
-PK_BTN_BORDER = "#d5dce8"
-PK_RUN_DISABLED_LIVE = "#e7b8a3"
-PK_RUN_DISABLED_DRY = "#a9c0ea"
-PK_DEBUG_NOTE = "#1d3f8f"
-PK_BADGE_BG = "#f2f4f7"
-PK_BADGE_FG = "#475467"
-PK_FOOT_FG = "#7b8794"
-PK_LIVE_FG, PK_LIVE_BG, PK_LIVE_BORDER = "#b54708", "#fff1e6", "#f9c896"
-PK_LIVE_BTN, PK_LIVE_BTN_HOVER = "#c2410c", "#9a3412"
-PK_DRY_FG, PK_DRY_BG, PK_DRY_BORDER = "#067647", "#e7f6ee", "#9fdbb7"
+PK_HINT = ui_kit.HINT
+PK_TEXT2 = ui_kit.TEXT2
+PK_BTN_ACTIVE_BG = "#E8E8ED"
+PK_BTN_ACTIVE_FG = ui_kit.INK
+PK_BTN_DISABLED_FG = ui_kit.DISABLED_FG
+PK_BTN_BORDER = ui_kit.SEPARATOR
+PK_RUN_DISABLED_LIVE = ui_kit.DISABLED_BG
+PK_RUN_DISABLED_DRY = ui_kit.DISABLED_BG
+PK_DEBUG_NOTE = ui_kit.ACCENT
+PK_BADGE_BG = ui_kit.BADGE_BG
+PK_BADGE_FG = ui_kit.BADGE_FG
+PK_FOOT_FG = ui_kit.MUTED
+PK_LIVE_FG, PK_LIVE_BG, PK_LIVE_BORDER = ui_kit.WARNING, ui_kit.WARNING_BG, ui_kit.WARNING_BORDER
+PK_LIVE_BTN, PK_LIVE_BTN_HOVER = ui_kit.ACCENT, ui_kit.ACCENT_HOVER
+PK_DRY_FG, PK_DRY_BG, PK_DRY_BORDER = ui_kit.SUCCESS, "#E8F7EC", "#B7E4C3"
 
 MODE_STYLES = OrderedDict([
-    ("live", ("正式模式", "填表并点提交，数据会写入平台，请确认组织与数量无误", "正式模式 · 会点提交",
+    ("live", ("正式模式", "填表并提交，数据写入平台", "正式模式 · 会点提交",
               PK_LIVE_FG, PK_LIVE_BG, PK_LIVE_BORDER, PK_LIVE_BTN, PK_LIVE_BTN_HOVER, "正式模式 · 填表并提交（写入平台）")),
-    ("dry", ("干跑模式", "只填表，不点提交（不改变平台数据，每组织固定 1 单），适合先核对结果", "干跑模式 · 只填表不提交",
+    ("dry", ("干跑模式", "只填表不提交，固定 1 单", "干跑模式 · 只填表不提交",
              PK_DRY_FG, PK_DRY_BG, PK_DRY_BORDER, PK_BLUE, PK_BLUE_HOVER, "干跑模式 · 只填表，不提交")),
-    ("fill", ("调试填表", "只能勾选 1 个组织；输入物料编码后打开对应检验表填值，不提交", "调试填表 · 不提交",
+    ("fill", ("调试填表", "只勾 1 个组织，输入物料编码后打开检验表填值", "调试填表 · 不提交",
               PK_DRY_FG, PK_DRY_BG, PK_DRY_BORDER, PK_BLUE, PK_BLUE_HOVER, "调试填表 · 指定物料，只填不提交")),
 ])
 
@@ -123,7 +124,6 @@ class _OrgPickerUI:
         self.row_widgets = {}
         self.cb_widgets = {}
         self.group_frames = []
-        self.max_btns = []
         self.item_row = None
         self.item_entry = None
         self.run_btn = None
@@ -178,50 +178,43 @@ class _OrgPickerUI:
     def _mode_desc_text(self):
         """运行模式卡片下方的说明文字（勾选挂机时补充循环/间隔/停止方式）。"""
         if self._loop_active():
-            return ("填表并提交（写入平台）。挂机：每轮按所选数量处理，结束后自动开始下一轮；无单时等待 "
-                    f"{LOOP_IDLE_INTERVAL:g} 秒再查，直到在日志窗口按 Ctrl+C 或关闭窗口停止。")
+            return ("填表并提交。挂机：每轮结束自动下一轮，无单时等 "
+                    f"{LOOP_IDLE_INTERVAL:g} 秒再查；按 Ctrl+C 或关闭窗口停止。")
         return MODE_STYLES[self.cur_mode()][1]
 
     # ---------------- 底部操作栏（先 pack side=bottom，固定在窗口底部）
     def _build_footer(self):
         root, fam = self.root, self.fam
-        footer = tk.Frame(root, bg=PK_CARD, highlightthickness=1, highlightbackground=PK_LINE)
-        footer.pack(side="bottom", fill="x", padx=26, pady=(4, 10))
-        foot_in = tk.Frame(footer, bg=PK_CARD)
-        foot_in.pack(fill="x", padx=12, pady=8)
-        left_box = tk.Frame(foot_in, bg=PK_CARD)
+        card = ui_kit.RoundedCard(root, fill=ui_kit.CARD, outer_bg=ui_kit.BG, padx=14, pady=10)
+        card.pack(side="bottom", fill="x", padx=24, pady=(6, 14))
+        foot_in = card.body
+        left_box = tk.Frame(foot_in, bg=ui_kit.CARD)
         left_box.pack(side="left")
         self.count_var = tk.StringVar(master=root, value="已选 0 个组织")
-        tk.Label(left_box, textvariable=self.count_var, bg=PK_CARD, fg=PK_INK, font=(fam, 10, "bold")).pack(anchor="w")
-        tk.Label(left_box, text="Enter 开始 · Esc 取消", bg=PK_CARD, fg=PK_HINT, font=(fam, 8)).pack(anchor="w")
+        tk.Label(left_box, textvariable=self.count_var, bg=ui_kit.CARD, fg=ui_kit.INK,
+                 font=(fam, ui_kit.F_BODY, "bold")).pack(anchor="w")
+        tk.Label(left_box, text="Enter 开始 · Esc 取消", bg=ui_kit.CARD, fg=ui_kit.HINT,
+                 font=(fam, ui_kit.F_CAPTION)).pack(anchor="w")
 
-        actions = tk.Frame(foot_in, bg=PK_CARD)
+        actions = tk.Frame(foot_in, bg=ui_kit.CARD)
         actions.pack(side="right")
 
         def ghost_btn(parent, text, command):
-            return tk.Button(
-                parent, text=text, command=command, bg=PK_CARD, fg=PK_TEXT2,
-                activebackground=PK_BTN_ACTIVE_BG, activeforeground=PK_BTN_ACTIVE_FG,
-                disabledforeground=PK_BTN_DISABLED_FG, relief="flat", bd=0,
-                highlightthickness=1, highlightbackground=PK_BTN_BORDER, highlightcolor=PK_BTN_BORDER,
-                padx=11, pady=6, font=(fam, 9, "bold"), cursor="hand2",
-            )
+            return ui_kit.PillButton(parent, text, command, variant="ghost",
+                                     font=(fam, ui_kit.F_BODY), outer_bg=ui_kit.CARD, padx=10, pady=6)
 
         self.all_btn = ghost_btn(actions, "全选", self.select_all)
-        self.all_btn.pack(side="left", padx=(0, 6))
+        self.all_btn.pack(side="left", padx=(0, 2))
         if self.init_mode == "fill":
             self.all_btn.config(state="disabled")
         clear_btn = ghost_btn(actions, "清空", self.clear_all)
-        clear_btn.pack(side="left", padx=(0, 6))
+        clear_btn.pack(side="left", padx=(0, 2))
         cancel_btn = ghost_btn(actions, "取消", self.on_cancel)
-        cancel_btn.pack(side="left", padx=(0, 10))
+        cancel_btn.pack(side="left", padx=(0, 8))
         init_label = "调试填表" if self.init_mode == "fill" else ("正式提交" if self.init_mode == "live" else "干跑 · 不提交")
-        disabled_bg = PK_RUN_DISABLED_LIVE if self.init_mode == "live" else PK_RUN_DISABLED_DRY
-        self.run_btn = tk.Button(
-            actions, text=f"开始运行（{init_label}）", command=self.on_run,
-            bg=disabled_bg, fg=PK_WHITE, activeforeground=PK_WHITE, disabledforeground=PK_WHITE,
-            activebackground=MODE_STYLES[self.init_mode][7], relief="flat", bd=0,
-            padx=14, pady=6, font=(fam, 9, "bold"), state="disabled", cursor="hand2",
+        self.run_btn = ui_kit.PillButton(
+            actions, f"开始运行（{init_label}）", self.on_run, variant="primary",
+            font=(fam, ui_kit.F_BODY, "bold"), outer_bg=ui_kit.CARD, padx=18, pady=8, state="disabled",
         )
         self.run_btn.pack(side="left")
 
@@ -388,11 +381,9 @@ class _OrgPickerUI:
         ready = n > 0 and (not is_fill or bool(item))
         verb = "开始挂机运行" if loop_on else "开始运行"
         if ready:
-            self.run_btn.config(state="normal", text=f"{verb}（已选 {n} 个 · {run_label}）",
-                                 bg=m_btn, activebackground=m_hover)
+            self.run_btn.config(state="normal", text=f"{verb}（已选 {n} 个 · {run_label}）")
         else:
-            self.run_btn.config(state="disabled", text=f"{verb}（{run_label}）",
-                                 bg=(PK_RUN_DISABLED_LIVE if is_live else PK_RUN_DISABLED_DRY), activebackground=m_btn)
+            self.run_btn.config(state="disabled", text=f"{verb}（{run_label}）")
 
     def on_item_changed(self):
         """物料编码输入框每敲一个字符只做轻量刷新，不遍历组织、不重配每行底色。"""
@@ -413,15 +404,15 @@ class _OrgPickerUI:
             want_item = is_fill
             if getattr(self, "_item_shown", None) != want_item:
                 if want_item:
-                    self.item_row.pack(fill="x", padx=10, pady=(2, 8))
+                    self.item_row.pack(fill="x", pady=(8, 0))
                 else:
                     self.item_row.pack_forget()
                 self._item_shown = want_item
             self.item_entry.config(state="normal" if is_fill else "disabled")
-            for rb, (val, _label) in zip(self.max_btns, MAX_ORDERS_CHOICES):
-                # 调试填表不适用处理数量；干跑不提交，禁用「连续」避免反复填同一批单据
-                disabled = is_fill or (is_dry and val == 0)
-                rb.config(state="disabled" if disabled else "normal", fg=(PK_HINT if disabled else PK_INK))
+            max_seg = getattr(self, "max_seg", None)
+            if max_seg is not None:
+                max_seg.config(state=("disabled" if is_fill else "normal"))
+                max_seg.set_disabled_values(["0"] if is_dry else [])
             self.all_btn.config(state="disabled" if is_fill else "normal")
             if self.loop_chk is not None:
                 want_state = "normal" if is_live else "disabled"
@@ -429,80 +420,77 @@ class _OrgPickerUI:
                     self.loop_chk.config(state=want_state)
             parallel_combo = getattr(self, "parallel_combo", None)
             if parallel_combo is not None:
-                want_state = "disabled" if is_fill else "readonly"
+                want_state = "disabled" if is_fill else "normal"
                 if str(parallel_combo.cget("state")) != want_state:
                     parallel_combo.config(state=want_state)
             ptabs = self.cur_parallel()
             order_desc_var = getattr(self, "order_desc_var", None)
             if order_desc_var is not None:
                 order_desc_var.set(
-                    f"按列表顺序，{ptabs} 个标签页并行处理（共享认领任务）" if ptabs > 1
-                    else "按下方列表顺序逐组织执行")
+                    f"{ptabs} 个标签页并行处理（共享认领任务）" if ptabs > 1
+                    else "按列表顺序执行")
         self._apply_run_state(m)
         sel = self.vars_by_org
         for o in self.allowed:
             self.set_row_bg(o, PK_ROW_CHECKED if sel[o].get() else PK_CARD)
 
-    # ---------------- 顶部标题（interactive 时右上角提供「编辑规格表」入口与规格表摘要）
     def header_sub_text(self):
         if not self.catalog:
             return ("规格表为空：点右上角「编辑规格表」按提示生成组织与物料数据，"
                     "或把已有的 material_specs.json 放到程序同目录后重新打开。")
         if self.interactive:
-            return (f"共{self.n_orgs}个可执行组织。先选择运行模式、处理数量与并行标签页数量"
-                    "（默认 1 串行，最多 10；正式模式可勾选「挂机模式」持续循环运行，直到手动停止），"
-                    "再勾选要运行的库存组织；点底部「开始运行」。")
+            return (f"共{self.n_orgs}个可执行组织。先选运行模式、数量与并行标签页（默认 1（串行）），"
+                    "勾选组织后点「开始运行」；正式模式可开挂机循环。")
         return f"共{self.n_orgs}个可执行组织。勾选一个或多个（支持单选与多选），点底部「开始运行」后按列表顺序逐组织执行。"
 
     def _build_header(self):
         root, fam, W = self.root, self.fam, self.W
-        header = tk.Frame(root, bg=PK_BG)
-        header.pack(fill="x", padx=26, pady=(10, 7))
+        header = tk.Frame(root, bg=ui_kit.BG)
+        header.pack(fill="x", padx=24, pady=(14, 8))
         self.stats_var = tk.StringVar(master=root, value=(spec_stats_text(self.config) if self.interactive else ""))
         self.header_sub_var = tk.StringVar(master=root, value=self.header_sub_text())
         if self.interactive:
-            hright = tk.Frame(header, bg=PK_BG)
+            hright = tk.Frame(header, bg=ui_kit.BG)
             hright.pack(side="right", anchor="ne")
-            edit_btn = tk.Button(
-                hright, text="编辑规格表", command=self.on_edit_spec,
-                bg=PK_BLUE, fg=PK_WHITE, activebackground=PK_BLUE_HOVER, activeforeground=PK_WHITE,
-                relief="flat", bd=0, highlightthickness=0, padx=14, pady=6,
-                font=(fam, 9, "bold"), cursor="hand2",
+            edit_btn = ui_kit.PillButton(
+                hright, "编辑规格表", self.on_edit_spec, variant="primary",
+                font=(fam, ui_kit.F_BODY, "bold"), outer_bg=ui_kit.BG, padx=16, pady=8,
             )
             edit_btn.pack(anchor="e")
-            tk.Label(hright, textvariable=self.stats_var, bg=PK_BG, fg=PK_MUTED, font=(fam, 8)).pack(anchor="e", pady=(4, 0))
-            links_row = tk.Frame(hright, bg=PK_BG)
-            links_row.pack(anchor="e", pady=(2, 0))
+            links_row = tk.Frame(hright, bg=ui_kit.BG)
+            links_row.pack(anchor="e", pady=(4, 0))
             for txt, cmd in (("台账查看", self.on_view_ledger),
                              ("关于 / 诊断", self.on_about)):
-                tk.Button(
-                    links_row, text=txt, command=cmd,
-                    bg=PK_BG, fg=PK_MUTED, activebackground=PK_BG, activeforeground=PK_BLUE,
-                    relief="flat", bd=0, highlightthickness=0, padx=3, pady=0,
-                    font=(fam, 8, "underline"), cursor="hand2",
+                ui_kit.PillButton(
+                    links_row, txt, cmd, variant="ghost",
+                    font=(fam, ui_kit.F_CAPTION), outer_bg=ui_kit.BG, padx=8, pady=4,
                 ).pack(side="left")
-        tk.Label(header, text="MIDEA GSC · 送货单打印及质检录入", bg=PK_BG, fg=PK_BLUE, font=(fam, 8, "bold")).pack(anchor="w")
+        tk.Label(header, text="美的 GSC · 送货单打印及质检录入", bg=ui_kit.BG, fg=ui_kit.MUTED,
+                 font=(fam, ui_kit.F_CAPTION)).pack(anchor="w")
         tk.Label(header, text="选择运行方式与库存组织" if self.interactive else "选择本次运行的库存组织",
-                 bg=PK_BG, fg=PK_INK, font=(fam, 16, "bold")).pack(anchor="w", pady=(2, 1))
-        tk.Label(header, bg=PK_BG, fg=PK_MUTED, font=(fam, 9), justify="left",
+                 bg=ui_kit.BG, fg=ui_kit.INK, font=(fam, ui_kit.F_TITLE, "bold")).pack(anchor="w", pady=(2, 2))
+        tk.Label(header, bg=ui_kit.BG, fg=ui_kit.MUTED, font=(fam, ui_kit.F_BODY), justify="left",
                  wraplength=(W - 220 if self.interactive else W - 56), textvariable=self.header_sub_var).pack(anchor="w")
+        if self.interactive:
+            tk.Label(header, textvariable=self.stats_var, bg=ui_kit.BG, fg=ui_kit.MUTED,
+                     font=(fam, ui_kit.F_CAPTION)).pack(anchor="w", pady=(4, 0))
         if (not self.interactive) and self.fill_only:
             tk.Label(
-                header, bg=PK_BG, fg=PK_DEBUG_NOTE, font=(fam, 9, "bold"), justify="left", wraplength=W - 56,
+                header, bg=ui_kit.BG, fg=ui_kit.ACCENT, font=(fam, ui_kit.F_BODY, "bold"), justify="left", wraplength=W - 56,
                 text="调试填表（--fill-only）：只能勾选 1 个库存组织，直接打开该物料检验表填值，不会提交。",
             ).pack(anchor="w", pady=(2, 0))
         # 一键运行前置提示：缺 Chrome / 凭据不可用时直接写在标题下方，普通用户照做即可
-        self.warn_box = tk.Frame(header, bg=PK_BG)
+        self.warn_box = tk.Frame(header, bg=ui_kit.BG)
         self.warn_box.pack(fill="x")
         self.refresh_preflight_warnings()
         # 平台账号：条状输入（用户名/密码/显示/加密保存/保存账号），与下方白底卡片同宽对齐
         self.account_bar = account_bar.AccountBar(root, root, fam, on_saved=self._on_account_saved,
-                                                  padx=26, pady=(0, 4))
+                                                  padx=24, pady=(0, 6))
         self.acct_var = self.account_bar.user_var
         self.refresh_account_label()
-        # 全局设置：条状输入（检验员/批次后缀/更新源/共享锁目录），样式与平台账号条一致
+        # 全局设置：条状输入（检验员/批次后缀），样式与平台账号条一致
         self.settings_bar = settings_bar.SettingsBar(root, root, fam, on_saved=self._on_settings_saved,
-                                                     padx=26, pady=(0, 4))
+                                                     padx=24, pady=(0, 6))
 
     def _on_account_saved(self, note):
         self.refresh_preflight_warnings()
@@ -552,85 +540,95 @@ class _OrgPickerUI:
         try:
             for w in list(self.warn_box.winfo_children()):
                 w.destroy()
-            for msg in picker_preflight_warnings():
-                tk.Label(self.warn_box, text="提示：" + msg, bg=PK_BG, fg=PK_LIVE_FG, font=(self.fam, 9, "bold"),
-                         justify="left", anchor="w", wraplength=self.W - 56).pack(anchor="w", pady=(3, 0))
+            msgs = picker_preflight_warnings()
+            if not msgs:
+                return
+            card = ui_kit.RoundedCard(self.warn_box, fill=ui_kit.WARNING_BG, outer_bg=ui_kit.BG,
+                                      border=ui_kit.WARNING_BORDER, padx=12, pady=8)
+            card.pack(fill="x", pady=(6, 0))
+            for msg in msgs:
+                tk.Label(card.body, text="⚠︎ " + msg, bg=ui_kit.WARNING_BG, fg=ui_kit.WARNING,
+                         font=(self.fam, ui_kit.F_CAPTION), justify="left", anchor="w",
+                         wraplength=self.W - 180).pack(anchor="w")
         except Exception:
             pass
 
-    # ---------------- 参数区：交互界面可选运行模式与处理数量；命令行勾选仍显示固定摘要
     def _build_params(self):
         root, fam = self.root, self.fam
-        params = tk.Frame(root, bg=PK_BG)
-        params.pack(fill="x", padx=26, pady=(0, 4))
+        params = tk.Frame(root, bg=ui_kit.BG)
+        params.pack(fill="x", padx=24, pady=(0, 8))
         for ci in range(3):
             params.columnconfigure(ci, weight=1, uniform="param")
         if self.interactive:
-            mode_card = tk.Frame(params, bg=PK_CARD, highlightthickness=1, highlightbackground=PK_LINE)
+            mode_card = ui_kit.RoundedCard(params, padx=12, pady=10)
             mode_card.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
-            tk.Label(mode_card, text="运行模式", bg=PK_CARD, fg=PK_MUTED, font=(fam, 8)).pack(anchor="w", padx=10, pady=(7, 2))
-            for key in ("dry", "live", "fill"):
-                tk.Radiobutton(
-                    mode_card, text=MODE_STYLES[key][8], variable=self.mode_var, value=key,
-                    command=self.on_mode_change, bg=PK_CARD, activebackground=PK_CARD, fg=PK_INK, selectcolor=PK_CARD,
-                    font=(fam, 9), anchor="w", justify="left", bd=0, highlightthickness=0,
-                    padx=2, pady=1, cursor="hand2",
-                ).pack(anchor="w", padx=8)
-            # 挂机模式：只在正式模式（正式提交）下可勾选；循环运行直到手动停止或关闭软件
-            self.loop_chk = tk.Checkbutton(
-                mode_card, text="挂机模式（循环运行至手动停止）", variable=self.loop_var, command=self.on_loop_change,
-                bg=PK_CARD, activebackground=PK_CARD, fg=PK_INK, disabledforeground=PK_HINT,
-                selectcolor=PK_CARD, font=(fam, 9, "bold"), anchor="w", justify="left",
-                bd=0, highlightthickness=0, padx=2, pady=1, cursor="hand2",
+            mb = mode_card.body
+            tk.Label(mb, text="运行模式", bg=ui_kit.CARD, fg=ui_kit.MUTED,
+                     font=(fam, ui_kit.F_CAPTION)).pack(anchor="w", pady=(0, 6))
+            self.mode_seg = ui_kit.SegmentedControl(
+                mb, (("dry", "干跑"), ("live", "正式"), ("fill", "调试")),
+                variable=self.mode_var, command=self.on_mode_change,
+                outer_bg=ui_kit.CARD, font=(fam, ui_kit.F_CAPTION), height=30, width=150,
             )
-            self.loop_chk.pack(anchor="w", padx=8)
-            tk.Label(mode_card, textvariable=self.mode_desc_var, bg=PK_CARD, fg=PK_MUTED, font=(fam, 8), justify="left",
-                     wraplength=215, anchor="w").pack(anchor="w", padx=12, pady=(2, 4))
-            self.item_row = tk.Frame(mode_card, bg=PK_CARD)
-            tk.Label(self.item_row, text="物料编码", bg=PK_CARD, fg=PK_INK, font=(fam, 9, "bold")).pack(side="left")
-            self.item_entry = tk.Entry(self.item_row, textvariable=self.item_var, font=(self.mono, 10), width=15, relief="flat",
-                                       highlightthickness=1, highlightbackground=PK_BTN_BORDER, highlightcolor=PK_BLUE)
-            self.item_entry.pack(side="left", padx=(6, 0), ipady=2)
+            self.mode_seg.pack(fill="x", pady=(0, 8))
+            tk.Label(mb, textvariable=self.mode_desc_var, bg=ui_kit.CARD, fg=ui_kit.MUTED,
+                     font=(fam, ui_kit.F_CAPTION), justify="left", wraplength=230, anchor="w").pack(anchor="w")
+            # 挂机模式：只在正式模式（正式提交）下可切换；循环运行直到手动停止或关闭软件
+            loop_row = tk.Frame(mb, bg=ui_kit.CARD)
+            loop_row.pack(fill="x", pady=(8, 0))
+            tk.Label(loop_row, text="挂机模式", bg=ui_kit.CARD, fg=ui_kit.INK,
+                     font=(fam, ui_kit.F_BODY)).pack(side="left")
+            self.loop_chk = ui_kit.Switch(loop_row, variable=self.loop_var, command=self.on_loop_change,
+                                          outer_bg=ui_kit.CARD)
+            self.loop_chk.pack(side="right")
+            self.item_row = tk.Frame(mb, bg=ui_kit.CARD)
+            tk.Label(self.item_row, text="物料编码", bg=ui_kit.CARD, fg=ui_kit.INK,
+                     font=(fam, ui_kit.F_CAPTION)).pack(side="left")
+            self.item_entry = ui_kit.FilledEntry(self.item_row, textvariable=self.item_var, width=140, height=28,
+                                                 outer_bg=ui_kit.CARD, font=(self.mono, ui_kit.F_BODY))
+            self.item_entry.pack(side="left", padx=(6, 0), fill="x", expand=True)
             # 用变量监听代替按键事件：键入、粘贴、右键粘贴、清除都会即时刷新「开始运行」可用状态
             self.item_var.trace_add("write", lambda *a: self.on_item_changed())
             self.item_entry.bind("<Return>", self._on_item_enter)
             self.item_entry.bind("<KP_Enter>", self._on_item_enter)
 
-            max_card = tk.Frame(params, bg=PK_CARD, highlightthickness=1, highlightbackground=PK_LINE)
+            max_card = ui_kit.RoundedCard(params, padx=12, pady=10)
             max_card.grid(row=0, column=1, sticky="nsew", padx=(0, 8))
-            tk.Label(max_card, text="每个组织处理数量", bg=PK_CARD, fg=PK_MUTED, font=(fam, 8)).pack(anchor="w", padx=10, pady=(7, 2))
-            for val, label in MAX_ORDERS_CHOICES:
-                rb = tk.Radiobutton(max_card, text=label, variable=self.max_var, value=val, command=self.refresh,
-                                    bg=PK_CARD, activebackground=PK_CARD, fg=PK_INK, selectcolor=PK_CARD,
-                                    font=(fam, 9), anchor="w", bd=0, highlightthickness=0, padx=2, pady=1, cursor="hand2")
-                rb.pack(anchor="w", padx=8)
-                self.max_btns.append(rb)
+            xb = max_card.body
+            tk.Label(xb, text="每个组织处理数量", bg=ui_kit.CARD, fg=ui_kit.MUTED,
+                     font=(fam, ui_kit.F_CAPTION)).pack(anchor="w", pady=(0, 6))
+            self.max_seg = ui_kit.SegmentedControl(
+                xb, [(str(v), ("连续" if v == 0 else lbl)) for v, lbl in MAX_ORDERS_CHOICES],
+                variable=self.max_var, command=self.refresh,
+                outer_bg=ui_kit.CARD, font=(fam, ui_kit.F_CAPTION), height=30, width=150,
+            )
+            self.max_seg.pack(fill="x")
 
-            order_card = tk.Frame(params, bg=PK_CARD, highlightthickness=1, highlightbackground=PK_LINE)
+            order_card = ui_kit.RoundedCard(params, padx=12, pady=10)
             order_card.grid(row=0, column=2, sticky="nsew")
-            tk.Label(order_card, text="执行顺序", bg=PK_CARD, fg=PK_MUTED, font=(fam, 8)).pack(anchor="w", padx=10, pady=(7, 1))
-            tk.Label(order_card, textvariable=self.order_desc_var, bg=PK_CARD, fg=PK_INK, font=(fam, 9, "bold"),
-                     justify="left", wraplength=205, anchor="w").pack(anchor="w", padx=10, pady=(0, 4))
-            par_row = tk.Frame(order_card, bg=PK_CARD)
-            par_row.pack(anchor="w", padx=10, pady=(0, 1))
-            tk.Label(par_row, text="并行标签页", bg=PK_CARD, fg=PK_INK, font=(fam, 9, "bold")).pack(side="left")
-            self.parallel_combo = ttk.Combobox(
-                par_row, textvariable=self.parallel_var,
-                values=[str(i) for i in range(1, PARALLEL_TABS_MAX + 1)],
-                state="readonly", width=3, font=(fam, 9))
-            self.parallel_combo.pack(side="left", padx=(6, 4))
-            self.parallel_combo.bind("<<ComboboxSelected>>", lambda _e: self.on_parallel_change())
-            tk.Label(order_card, text="默认 1（串行），最多 10", bg=PK_CARD, fg=PK_HINT,
-                     font=(fam, 8)).pack(anchor="w", padx=10, pady=(0, 3))
+            ob = order_card.body
+            tk.Label(ob, text="执行顺序", bg=ui_kit.CARD, fg=ui_kit.MUTED,
+                     font=(fam, ui_kit.F_CAPTION)).pack(anchor="w", pady=(0, 2))
+            tk.Label(ob, textvariable=self.order_desc_var, bg=ui_kit.CARD, fg=ui_kit.INK,
+                     font=(fam, ui_kit.F_BODY), justify="left", wraplength=200, anchor="w").pack(anchor="w", pady=(0, 8))
+            par_row = tk.Frame(ob, bg=ui_kit.CARD)
+            par_row.pack(fill="x", pady=(0, 6))
+            tk.Label(par_row, text="并行标签页", bg=ui_kit.CARD, fg=ui_kit.INK,
+                     font=(fam, ui_kit.F_BODY)).pack(side="left")
+            self.parallel_combo = ui_kit.Stepper(
+                par_row, self.parallel_var, [str(i) for i in range(1, PARALLEL_TABS_MAX + 1)],
+                command=self.on_parallel_change, bg=ui_kit.CARD, font=(fam, ui_kit.F_BODY),
+            )
+            self.parallel_combo.pack(side="right")
             n_fail = self._failed_count()
-            self.retry_chk = tk.Checkbutton(
-                order_card,
-                text=(f"仅重跑上次失败项（{n_fail} 条）" if n_fail else "仅重跑上次失败项（无记录）"),
-                variable=self.retry_var, bg=PK_CARD, activebackground=PK_CARD, fg=PK_INK,
-                disabledforeground=PK_HINT, selectcolor=PK_CARD, font=(fam, 8), anchor="w", justify="left",
-                bd=0, highlightthickness=0, padx=2, pady=1, cursor="hand2",
-                state=("normal" if n_fail else "disabled"))
-            self.retry_chk.pack(anchor="w", padx=8, pady=(0, 6))
+            retry_row = tk.Frame(ob, bg=ui_kit.CARD)
+            retry_row.pack(fill="x", pady=(4, 0))
+            tk.Label(retry_row, text=(f"仅重跑上次失败项（{n_fail} 条）" if n_fail else "仅重跑上次失败项（无记录）"),
+                     bg=ui_kit.CARD, fg=(ui_kit.INK if n_fail else ui_kit.HINT),
+                     font=(fam, ui_kit.F_CAPTION)).pack(side="left")
+            self.retry_chk = ui_kit.Switch(retry_row, variable=self.retry_var, outer_bg=ui_kit.CARD,
+                                           state=("normal" if n_fail else "disabled"))
+            self.retry_chk.pack(side="right")
         else:
             mode_text = MODE_STYLES[self.init_mode][2]
             if self.init_loop and self.init_mode == "live":
@@ -646,14 +644,17 @@ class _OrgPickerUI:
                 ("处理数量", max_text, False),
                 ("执行顺序", order_text, False),
             )):
-                card = tk.Frame(params, bg=PK_CARD, highlightthickness=1, highlightbackground=PK_LINE)
+                card = ui_kit.RoundedCard(params, padx=12, pady=10)
                 card.grid(row=0, column=ci, sticky="nsew", padx=(0, 8) if ci < 2 else (0, 0))
-                tk.Label(card, text=k, bg=PK_CARD, fg=PK_MUTED, font=(fam, 8)).pack(anchor="w", padx=10, pady=(7, 1))
+                cb = card.body
+                tk.Label(cb, text=k, bg=ui_kit.CARD, fg=ui_kit.MUTED,
+                         font=(fam, ui_kit.F_CAPTION)).pack(anchor="w", pady=(0, 2))
                 if is_badge:
-                    tk.Label(card, text=v, bg=MODE_STYLES[self.init_mode][4], fg=MODE_STYLES[self.init_mode][3], font=(fam, 9, "bold"),
-                             highlightthickness=1, highlightbackground=MODE_STYLES[self.init_mode][5], padx=7, pady=1).pack(anchor="w", padx=10, pady=(0, 7))
+                    tk.Label(cb, text=v, bg=ui_kit.CARD_ALT, fg=ui_kit.ACCENT, font=(fam, ui_kit.F_BODY, "bold"),
+                             padx=8, pady=2).pack(anchor="w")
                 else:
-                    tk.Label(card, text=v, bg=PK_CARD, fg=PK_INK, font=(fam, 9, "bold")).pack(anchor="w", padx=10, pady=(0, 8))
+                    tk.Label(cb, text=v, bg=ui_kit.CARD, fg=ui_kit.INK,
+                             font=(fam, ui_kit.F_BODY, "bold")).pack(anchor="w")
 
     def _on_item_enter(self, _e=None):
         # 拦截 Enter，避免冒泡到根窗口绑定误触发「开始运行」；仅在调试填表且已选好组织/物料时运行
@@ -665,18 +666,17 @@ class _OrgPickerUI:
     # ---------------- 组织搜索框（按编码或平台中文名过滤；过滤只隐藏卡片，不影响已勾选状态）
     def _build_search(self):
         root, fam = self.root, self.fam
-        search_row = tk.Frame(root, bg=PK_BG)
-        search_row.pack(fill="x", padx=26, pady=(0, 5))
-        swrap = tk.Frame(search_row, bg=PK_CARD, highlightthickness=1, highlightbackground=PK_LINE, highlightcolor=PK_BLUE)
-        swrap.pack(side="left", fill="x", expand=True)
-        tk.Label(swrap, text="搜索组织", bg=PK_CARD, fg=PK_MUTED, font=(fam, 8)).pack(side="left", padx=(8, 4))
+        search_row = tk.Frame(root, bg=ui_kit.BG)
+        search_row.pack(fill="x", padx=24, pady=(0, 8))
         self.search_var = tk.StringVar(master=root, value="")
-        self.search_entry = tk.Entry(swrap, textvariable=self.search_var, bd=0, relief="flat", bg=PK_CARD, fg=PK_INK,
-                                     insertbackground=PK_INK, font=(fam, 9))
-        self.search_entry.pack(side="left", fill="x", expand=True, padx=(0, 8), pady=4)
-        self.search_hint_lbl = tk.Label(search_row, text="", bg=PK_BG, fg=PK_MUTED, font=(fam, 8))
+        self.search_entry = ui_kit.FilledEntry(search_row, textvariable=self.search_var, height=32,
+                                               outer_bg=ui_kit.BG, fill=ui_kit.CARD,
+                                               border=ui_kit.SEPARATOR, font=(fam, ui_kit.F_BODY),
+                                               placeholder="搜索组织")
+        self.search_entry.pack(side="left", fill="x", expand=True)
+        self.search_hint_lbl = tk.Label(search_row, text="", bg=ui_kit.BG, fg=ui_kit.MUTED,
+                                        font=(fam, ui_kit.F_CAPTION))
 
-    # ---------------- 组织勾选列表（按脚本集分组；限高 Canvas + 纵向滚动条，窗口不随组织增多而无限变高）
     def _build_list(self):
         root = self.root
         list_host = tk.Frame(root, bg=PK_BG)
@@ -694,11 +694,11 @@ class _OrgPickerUI:
 
     def _build_empty_hint(self, groups_box, fam):
         """规格表为空（orgs/sets 为空）时在列表区显示引导提示。"""
-        box = tk.Frame(groups_box, bg=PK_CARD, highlightthickness=1, highlightbackground=PK_LINE)
-        box.pack(fill="x", pady=(0, 6))
-        inner = tk.Frame(box, bg=PK_CARD)
-        inner.pack(fill="x", padx=12, pady=10)
-        tk.Label(inner, text="规格表为空", bg=PK_CARD, fg=PK_INK, font=(fam, 11, "bold")).pack(anchor="w")
+        card = ui_kit.RoundedCard(groups_box, fill=ui_kit.CARD, outer_bg=ui_kit.BG, padx=14, pady=12)
+        card.pack(fill="x", pady=(0, 8))
+        inner = card.body
+        tk.Label(inner, text="规格表为空", bg=ui_kit.CARD, fg=ui_kit.INK,
+                 font=(fam, ui_kit.F_SECTION, "bold")).pack(anchor="w")
         wrap = max(240, self.W - 96)
         for line in (
             "① 点右上角「编辑规格表」→ 左栏「管理组织…」→「拉取平台组织」生成库存组织；",
@@ -706,8 +706,8 @@ class _OrgPickerUI:
             "③ 中栏「＋ 新增物料」拉取平台计量校验项目并生成行规格，Ctrl+S 保存。",
             "若已有 material_specs.json，放到程序同目录即可直接使用。",
         ):
-            tk.Label(inner, text=line, bg=PK_CARD, fg=PK_MUTED, font=(fam, 9), justify="left", anchor="w",
-                     wraplength=wrap).pack(anchor="w", pady=(4, 0))
+            tk.Label(inner, text=line, bg=ui_kit.CARD, fg=ui_kit.MUTED, font=(fam, ui_kit.F_BODY),
+                     justify="left", anchor="w", wraplength=wrap).pack(anchor="w", pady=(4, 0))
 
     def _build_groups(self):
         """按当前 catalog / vars_by_org 重建分组卡片（首次显示与编辑规格表返回后刷新共用）。"""
@@ -717,41 +717,39 @@ class _OrgPickerUI:
             self._build_empty_hint(groups_box, fam)
             return
         for gi, g in enumerate(self.catalog):
-            accent = PK_ACCENTS[gi % len(PK_ACCENTS)]
-            gf = tk.Frame(groups_box, bg=PK_CARD, highlightthickness=1, highlightbackground=PK_LINE)
-            gf.pack(fill="x", pady=(0, 6))
-            gh = tk.Frame(gf, bg=PK_CARD)
-            gh.pack(fill="x")
-            tk.Frame(gh, bg=accent, width=4).pack(side="left", fill="y")
-            gh_in = tk.Frame(gh, bg=PK_CARD)
-            gh_in.pack(side="left", fill="x", expand=True, padx=(10, 10), pady=4)
-            title_row = tk.Frame(gh_in, bg=PK_CARD)
-            title_row.pack(fill="x")
-            tk.Label(title_row, text=g["set"], bg=PK_CARD, fg=PK_INK, font=(fam, 10, "bold")).pack(side="left")
-            tk.Label(title_row, text=g["source"], bg=PK_CARD, fg=PK_MUTED, font=(fam, 8)).pack(side="left", padx=(8, 0))
-            tk.Label(title_row, text=f"{len(g['orgs'])} 个组织", bg=PK_BADGE_BG, fg=PK_BADGE_FG,
-                     font=(fam, 8), padx=6).pack(side="right")
-            rows_box = tk.Frame(gf, bg=PK_CARD)
-            rows_box.pack(fill="x", padx=8, pady=(0, 3))
+            card = ui_kit.RoundedCard(groups_box, fill=ui_kit.CARD, outer_bg=ui_kit.BG, padx=12, pady=8)
+            card.pack(fill="x", pady=(0, 8))
+            gf = card
+            gh_in = card.body
+            title_row = tk.Frame(gh_in, bg=ui_kit.CARD)
+            title_row.pack(fill="x", pady=(0, 4))
+            tk.Label(title_row, text=g["set"], bg=ui_kit.CARD, fg=ui_kit.INK,
+                     font=(fam, ui_kit.F_SECTION, "bold")).pack(side="left")
+            tk.Label(title_row, text=g["source"], bg=ui_kit.CARD, fg=ui_kit.MUTED,
+                     font=(fam, ui_kit.F_CAPTION)).pack(side="left", padx=(8, 0))
+            tk.Label(title_row, text=f"{len(g['orgs'])} 个组织", bg=ui_kit.BADGE_BG, fg=ui_kit.BADGE_FG,
+                     font=(fam, ui_kit.F_CAPTION), padx=8).pack(side="right")
+            rows_box = tk.Frame(gh_in, bg=ui_kit.CARD)
+            rows_box.pack(fill="x")
             row_entries = []
             for it in g["orgs"]:
                 org = it["org"]
-                rf = tk.Frame(rows_box, bg=PK_CARD)
+                rf = tk.Frame(rows_box, bg=ui_kit.CARD)
                 rf.pack(fill="x", pady=1)
                 cb = tk.Checkbutton(
-                    rf, text=org, variable=self.vars_by_org[org], bg=PK_CARD, activebackground=PK_ROW_HOVER, fg=PK_INK,
-                    selectcolor=PK_CARD, font=(mono, 10, "bold"), anchor="w",
-                    bd=0, highlightthickness=0, padx=4, pady=2, cursor="hand2",
+                    rf, text=org, variable=self.vars_by_org[org], bg=ui_kit.CARD, activebackground=ui_kit.HOVER_BG, fg=ui_kit.INK,
+                    selectcolor=ui_kit.CARD, font=(mono, ui_kit.F_BODY, "bold"), anchor="w",
+                    bd=0, highlightthickness=0, padx=4, pady=4, cursor="hand2",
                     command=lambda o=org: self.on_toggle(o),
                 )
                 cb.pack(side="left")
-                meta = tk.Label(rf, text=f"{it['materials']} 个物料 · {it['rows']:,} 行规格", bg=PK_CARD, fg=PK_MUTED,
-                                font=(fam, 8), cursor="hand2")
+                meta = tk.Label(rf, text=f"{it['materials']} 个物料 · {it['rows']:,} 行规格", bg=ui_kit.CARD, fg=ui_kit.MUTED,
+                                font=(fam, ui_kit.F_CAPTION), cursor="hand2")
                 meta.pack(side="right", padx=(0, 8))
                 name_lbl = None
                 cn_name = it.get("name") or ""
                 if cn_name:
-                    name_lbl = tk.Label(rf, text=cn_name, bg=PK_CARD, fg=PK_BADGE_FG, font=(fam, 9), cursor="hand2")
+                    name_lbl = tk.Label(rf, text=cn_name, bg=ui_kit.CARD, fg=ui_kit.TEXT2, font=(fam, ui_kit.F_BODY), cursor="hand2")
                     name_lbl.pack(side="left", padx=(2, 8))
                 self.row_widgets[org] = (rf, cb, name_lbl, meta)
                 self.cb_widgets[org] = cb
@@ -777,10 +775,10 @@ class _OrgPickerUI:
 
     def _build_foot_note(self):
         self.foot_var = tk.StringVar(master=self.root, value=self._foot_text())
-        tk.Label(self.root, textvariable=self.foot_var, bg=PK_BG, fg=PK_FOOT_FG, font=(self.fam, 8), justify="left",
-                 anchor="w", wraplength=self.W - 56).pack(fill="x", padx=26, pady=(0, 6))
+        tk.Label(self.root, textvariable=self.foot_var, bg=ui_kit.BG, fg=ui_kit.MUTED,
+                 font=(self.fam, ui_kit.F_CAPTION), justify="left",
+                 anchor="w", wraplength=self.W - 56).pack(fill="x", padx=24, pady=(0, 6))
 
-    # ---------------- 尺寸同步 / 筛选 / 滚轮
     def _on_list_canvas_cfg(self, e):
         try:
             self.list_canvas.itemconfigure(self.groups_win, width=max(1, e.width))

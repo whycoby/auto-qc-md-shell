@@ -48,7 +48,7 @@ class SetEditDialog(BaseDialog):
         if not set_name:
             self._build_init_fields(form, fam)
 
-        self.err_lbl = _wrapped_label(body, text="", bg=CARD, fg=DANGER, font=(fam, 8),
+        self.err_lbl = _wrapped_label(body, text="", bg=CARD, fg=DANGER, font=(fam, 10),
                                       justify="left", anchor="w", wraplength=450)
         self.err_lbl.pack(fill="x", pady=(8, 8))
         _dialog_buttons(body, fam, "确定", self._submit, self._cancel)
@@ -75,7 +75,7 @@ class SetEditDialog(BaseDialog):
         nw.grid(row=1, column=0, sticky="ew")
         tk.Label(
             form, text=f"最多 {SET_NAME_MAX} 字符，不能与现有脚本集重名；日志与勾选窗口按此名称显示",
-            bg=CARD, fg=MUTED, font=(fam, 8), anchor="w",
+            bg=CARD, fg=MUTED, font=(fam, 10), anchor="w",
         ).grid(row=2, column=0, sticky="w", pady=(2, 8))
 
         _form_label(form, 3, "来源说明", fam)
@@ -83,7 +83,7 @@ class SetEditDialog(BaseDialog):
         sw.grid(row=4, column=0, sticky="ew")
         tk.Label(
             form, text="记录脚本出处（如原 .Q 文件名 / 复制自某脚本集），主程序日志会显示，可留空",
-            bg=CARD, fg=MUTED, font=(fam, 8), anchor="w",
+            bg=CARD, fg=MUTED, font=(fam, 10), anchor="w",
         ).grid(row=5, column=0, sticky="w", pady=(2, 8))
 
     def _build_init_fields(self, form, fam):
@@ -94,7 +94,7 @@ class SetEditDialog(BaseDialog):
         init_box.grid(row=7, column=0, sticky="ew")
         rb_kw = dict(
             bg=CARD, fg=INK, activebackground=CARD, activeforeground=INK,
-            selectcolor=CARD, font=(fam, 9), anchor="w", bd=0,
+            selectcolor=CARD, font=(fam, 11), anchor="w", bd=0,
             highlightthickness=0, cursor="hand2",
         )
         self.copy_rb = tk.Radiobutton(
@@ -105,7 +105,7 @@ class SetEditDialog(BaseDialog):
         crow.pack(fill="x", padx=(22, 0), pady=(2, 0))
         self.tpl_combo = ttk.Combobox(
             crow, textvariable=self.tpl_var, values=set_names, state="readonly",
-            width=20, font=(fam, 9), style="Spec.TCombobox",
+            width=20, font=(fam, 11), style="Spec.TCombobox",
         )
         self.tpl_combo.pack(side="left")
         self.blank_rb = tk.Radiobutton(
@@ -113,7 +113,7 @@ class SetEditDialog(BaseDialog):
             value="blank", command=self._on_init_change, **rb_kw)
         self.blank_rb.pack(anchor="w", pady=(5, 0))
         self.init_hint = _wrapped_label(
-            init_box, text="", bg=CARD, fg=MUTED, font=(fam, 8), justify="left",
+            init_box, text="", bg=CARD, fg=MUTED, font=(fam, 10), justify="left",
             anchor="w", wraplength=430,
         )
         self.init_hint.pack(fill="x", anchor="w", pady=(4, 0))
@@ -203,9 +203,9 @@ class SetManagerDialog(BaseDialog):
         body.pack(fill="both", expand=True, padx=16, pady=12)
 
         fam = self.fam
-        tk.Label(body, text="脚本集管理", bg=CARD, fg=INK, font=(fam, 13, "bold")).pack(anchor="w")
+        tk.Label(body, text="脚本集管理", bg=CARD, fg=INK, font=(fam, 15, "bold")).pack(anchor="w")
         tk.Label(
-            body, bg=CARD, fg=MUTED, font=(fam, 8), justify="left", anchor="w",
+            body, bg=CARD, fg=MUTED, font=(fam, 10), justify="left", anchor="w",
             text="脚本集保存各库存组织使用的物料检验规格。新建时可选空白或复制现有脚本集；\n"
                  "未被组织引用的脚本集会列在主界面左栏「未分配脚本集」中，可直接编辑物料。\n"
                  "下方改动只作用于内存：关闭本窗口后，在主界面点「保存 / Ctrl+S」才会写入 material_specs.json。",
@@ -221,11 +221,11 @@ class SetManagerDialog(BaseDialog):
 
         self.msg_lbl = _wrapped_label(
             body, text="双击一行或选中后点「编辑选中」修改；新建后可立即在主界面中栏添加 / 修改物料；删除脚本集后可在主界面「撤销」或 Ctrl+Z 恢复。",
-            bg=CARD, fg=TEXT2, font=(fam, 8), justify="left", anchor="w", wraplength=760,
+            bg=CARD, fg=TEXT2, font=(fam, 10), justify="left", anchor="w", wraplength=760,
         )
         self.msg_lbl.pack(side="bottom", fill="x", pady=(6, 0))
 
-        self.summary_lbl = tk.Label(body, text="", bg=CARD, fg=MUTED, font=(fam, 8), anchor="w")
+        self.summary_lbl = tk.Label(body, text="", bg=CARD, fg=MUTED, font=(fam, 10), anchor="w")
         self.summary_lbl.pack(side="bottom", fill="x", pady=(6, 0))
 
         twrap = tk.Frame(body, bg=CARD)

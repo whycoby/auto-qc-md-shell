@@ -88,9 +88,9 @@ def open_settings_dialog(root, fam, on_saved=None):
 
     body = tk.Frame(top, bg="#FFFFFF")
     body.pack(fill="both", expand=True, padx=18, pady=14)
-    tk.Label(body, text="全局设置", bg="#FFFFFF", fg="#1F2937", font=(fam, 11, "bold"), anchor="w").pack(fill="x")
+    tk.Label(body, text="全局设置", bg="#FFFFFF", fg="#1F2937", font=(fam, 13, "bold"), anchor="w").pack(fill="x")
     tk.Label(body, text="保存到 material_specs.json 顶层 settings，立即生效（下次运行/填表使用）。",
-             bg="#FFFFFF", fg="#6B7280", font=(fam, 8), anchor="w").pack(fill="x", pady=(2, 10))
+             bg="#FFFFFF", fg="#6B7280", font=(fam, 10), anchor="w").pack(fill="x", pady=(2, 10))
 
     grid = tk.Frame(body, bg="#FFFFFF")
     grid.pack(fill="x")
@@ -101,15 +101,15 @@ def open_settings_dialog(root, fam, on_saved=None):
         ("批次后缀", suf_var, 16, "批号为 CP+日期+后缀，如 01P06"),
     )
     for i, (label, var, width, hint) in enumerate(rows):
-        tk.Label(grid, text=label, bg="#FFFFFF", fg="#374151", font=(fam, 9), anchor="e", width=8).grid(
+        tk.Label(grid, text=label, bg="#FFFFFF", fg="#374151", font=(fam, 11), anchor="e", width=8).grid(
             row=i * 2, column=0, sticky="e", pady=(4, 0))
-        tk.Entry(grid, textvariable=var, width=width, font=(fam, 10), relief="flat", highlightthickness=1,
+        tk.Entry(grid, textvariable=var, width=width, font=(fam, 12), relief="flat", highlightthickness=1,
                  highlightbackground="#D1D5DB", highlightcolor="#2563EB").grid(
             row=i * 2, column=1, sticky="w", padx=(8, 0), ipady=3)
-        tk.Label(grid, text=hint, bg="#FFFFFF", fg="#9CA3AF", font=(fam, 8), anchor="w").grid(
+        tk.Label(grid, text=hint, bg="#FFFFFF", fg="#9CA3AF", font=(fam, 10), anchor="w").grid(
             row=i * 2 + 1, column=1, sticky="w", padx=(8, 0))
 
-    msg = tk.Label(body, text="", bg="#FFFFFF", fg="#B91C1C", font=(fam, 8), anchor="w", justify="left",
+    msg = tk.Label(body, text="", bg="#FFFFFF", fg="#B91C1C", font=(fam, 10), anchor="w", justify="left",
                    wraplength=420)
     msg.pack(fill="x", pady=(8, 6))
 
@@ -129,7 +129,7 @@ def open_settings_dialog(root, fam, on_saved=None):
     btns = tk.Frame(body, bg="#FFFFFF")
     btns.pack(fill="x")
     tk.Button(btns, text="保存", command=_save, bg="#2563EB", fg="#FFFFFF", relief="flat", bd=0,
-              padx=18, pady=5, font=(fam, 9, "bold"), cursor="hand2").pack(side="right")
+              padx=18, pady=5, font=(fam, 11, "bold"), cursor="hand2").pack(side="right")
     tk.Button(btns, text="取消", command=top.destroy, bg="#F3F4F6", fg="#374151", relief="flat", bd=0,
-              padx=14, pady=5, font=(fam, 9), cursor="hand2").pack(side="right", padx=(0, 8))
+              padx=14, pady=5, font=(fam, 11), cursor="hand2").pack(side="right", padx=(0, 8))
     return top

@@ -355,13 +355,13 @@ class _ItemsToolsMixin:
                     f"{n_range_bad} 个；已核对 {checked} 个{tail_unknown}）")
 
         head_lbl = tk.Label(body, text=_head_text(mismatch), bg="#FFFFFF", fg="#B91C1C",
-                            font=(self.fam, 10, "bold"), anchor="w", wraplength=560, justify="left")
+                            font=(self.fam, 12, "bold"), anchor="w", wraplength=560, justify="left")
         head_lbl.pack(fill="x")
         tk.Label(body, text="先在清单里选中要修订的物料（单选）；不选时默认修订左侧当前物料。修改会立即写入编辑器"
                             "（尚未保存，可撤销 / 保存生效）：\n"
                             "  · 按平台全覆盖重建：按平台项目顺序覆盖所选物料的行规格（模式切回「正常填表」）；\n"
                             "  · 仅修订差异行：保留已配好的行，只补平台新增的行 / 删已不存在的行，并把超出平台上下限的数值行收拢回平台范围（不动其它行）。",
-                 bg="#FFFFFF", fg="#6B7280", font=(self.fam, 8), anchor="w", justify="left", wraplength=560).pack(
+                 bg="#FFFFFF", fg="#6B7280", font=(self.fam, 10), anchor="w", justify="left", wraplength=560).pack(
             fill="x", pady=(2, 6))
         cols = ("code", "spec", "plat", "diff", "mode")
         tree = ttk.Treeview(body, columns=cols, show="headings",
@@ -446,11 +446,11 @@ class _ItemsToolsMixin:
         btns = tk.Frame(body, bg="#FFFFFF")
         btns.pack(side="bottom", fill="x", pady=(8, 0))
         tk.Button(btns, text="按平台全覆盖重建", command=lambda: _do("full"), bg="#B91C1C", fg="#FFFFFF",
-                  relief="flat", bd=0, padx=12, pady=5, font=(self.fam, 9, "bold"), cursor="hand2").pack(side="left")
+                  relief="flat", bd=0, padx=12, pady=5, font=(self.fam, 11, "bold"), cursor="hand2").pack(side="left")
         tk.Button(btns, text="仅修订差异行（补/删）", command=lambda: _do("diff"), bg="#1D4ED8", fg="#FFFFFF",
-                  relief="flat", bd=0, padx=12, pady=5, font=(self.fam, 9, "bold"), cursor="hand2").pack(side="left", padx=(8, 0))
+                  relief="flat", bd=0, padx=12, pady=5, font=(self.fam, 11, "bold"), cursor="hand2").pack(side="left", padx=(8, 0))
         tk.Button(btns, text="关闭", command=top.destroy, bg="#F3F4F6", fg="#374151", relief="flat", bd=0,
-                  padx=14, pady=5, font=(self.fam, 9), cursor="hand2").pack(side="right")
+                  padx=14, pady=5, font=(self.fam, 11), cursor="hand2").pack(side="right")
         try:
             top.update_idletasks()
             w = min(640, max(520, top.winfo_reqwidth()))

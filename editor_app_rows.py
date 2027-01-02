@@ -85,7 +85,7 @@ class _RowsMixin:
     def _update_detail_summary(self):
         rows = self._current_rows()
         c = Counter(r.get("type") for r in rows)
-        self.d_summary.config(text=f"{len(rows)} 行 · 数值 {c['num']} / NA {c['na']} / 固定值 {c['const']}")
+        self.d_summary.config(text=f"{len(rows)} 行 · 数值{c['num']}/NA{c['na']}/固定{c['const']}")
 
     def _row_display(self, r):
         t = r.get("type")
@@ -540,11 +540,11 @@ class _RowsMixin:
         height = bbox[3]
         if key == "type":
             w = ttk.Combobox(host, values=TYPE_CHOICE_LABELS, state="readonly",
-                             font=(self.fam, 9), style="Spec.TCombobox")
+                             font=(self.fam, 11), style="Spec.TCombobox")
             w.set(init)
         else:
             w = tk.Entry(
-                host, font=(self.fam, 9), bg=WHITE, fg=INK, relief="flat", bd=0,
+                host, font=(self.fam, 11), bg=WHITE, fg=INK, relief="flat", bd=0,
                 highlightthickness=1, highlightbackground=BLUE, highlightcolor=BLUE,
                 insertbackground=INK, justify="center" if key in ("row", "length") else "right",
             )

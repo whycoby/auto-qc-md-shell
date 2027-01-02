@@ -46,7 +46,7 @@ class OrgEditDialog(BaseDialog):
         self._build_code_and_name(form, fam, mono)
         self._build_mode_fields(form, fam)
 
-        self.err_lbl = _wrapped_label(body, text="", bg=CARD, fg=DANGER, font=(fam, 8),
+        self.err_lbl = _wrapped_label(body, text="", bg=CARD, fg=DANGER, font=(fam, 10),
                                       justify="left", anchor="w", wraplength=450)
         self.err_lbl.pack(fill="x", pady=(8, 8))
         _dialog_buttons(body, fam, "确定", self._submit, self._cancel)
@@ -77,16 +77,16 @@ class OrgEditDialog(BaseDialog):
     def _build_code_and_name(self, form, fam, mono):
         """库存组织编码与平台中文名两行输入（第 0–5 行）。"""
         _form_label(form, 0, "库存组织编码 *", fam)
-        cw, self.code_entry = _form_entry(form, self.code_var, fam, width=32, font=(mono, 9))
+        cw, self.code_entry = _form_entry(form, self.code_var, fam, width=32, font=(mono, 11))
         cw.grid(row=1, column=0, sticky="ew")
         tk.Label(form, text="平台库存组织编码，如 INV_X11；--org 参数与勾选窗口使用此编码",
-                 bg=CARD, fg=MUTED, font=(fam, 8), anchor="w").grid(row=2, column=0, sticky="w", pady=(2, 8))
+                 bg=CARD, fg=MUTED, font=(fam, 10), anchor="w").grid(row=2, column=0, sticky="w", pady=(2, 8))
 
         _form_label(form, 3, "平台中文名 *", fam)
         nw, self.name_entry = _form_entry(form, self.name_var, fam, width=34)
         nw.grid(row=4, column=0, sticky="ew")
         tk.Label(form, text="GSC「库存组织」下拉里显示的中文名（勾选窗口、日志与列表显示用）",
-                 bg=CARD, fg=MUTED, font=(fam, 8), anchor="w").grid(row=5, column=0, sticky="w", pady=(2, 8))
+                 bg=CARD, fg=MUTED, font=(fam, 10), anchor="w").grid(row=5, column=0, sticky="w", pady=(2, 8))
 
     def _build_mode_fields(self, form, fam):
         """执行方式单选（第 6–7 行）：执行·选脚本集 / 不执行·填不执行说明。"""
@@ -95,7 +95,7 @@ class OrgEditDialog(BaseDialog):
         mode_box.grid(row=7, column=0, sticky="ew")
 
         rb_kw = dict(bg=CARD, fg=INK, activebackground=CARD, activeforeground=INK,
-                     selectcolor=CARD, font=(fam, 9), anchor="w", bd=0,
+                     selectcolor=CARD, font=(fam, 11), anchor="w", bd=0,
                      highlightthickness=0, cursor="hand2")
         self.exec_rb = tk.Radiobutton(
             mode_box, text="执行 · 使用脚本集", variable=self.mode_var, value="exec",
@@ -105,11 +105,11 @@ class OrgEditDialog(BaseDialog):
         erow.pack(fill="x", padx=(22, 0), pady=(2, 0))
         self.set_combo = ttk.Combobox(
             erow, textvariable=self.set_var, values=list(self._sets.keys()), state="readonly",
-            width=22, font=(fam, 9), style="Spec.TCombobox",
+            width=22, font=(fam, 11), style="Spec.TCombobox",
         )
         self.set_combo.pack(side="left")
         self.mode_hint_lbl = _wrapped_label(
-            mode_box, text="", bg=CARD, fg=MUTED, font=(fam, 8), justify="left",
+            mode_box, text="", bg=CARD, fg=MUTED, font=(fam, 10), justify="left",
             anchor="w", wraplength=430,
         )
         self.mode_hint_lbl.pack(fill="x", anchor="w", padx=(22, 0), pady=(3, 8))
@@ -123,7 +123,7 @@ class OrgEditDialog(BaseDialog):
         sw, self.skip_entry = _form_entry(srow, self.skip_var, fam, width=28)
         sw.pack(side="left", fill="x", expand=True)
         _wrapped_label(mode_box, text="不执行说明（如 业务确认不执行）；该组织运行时跳过，并在勾选窗口底部注明",
-                       bg=CARD, fg=MUTED, font=(fam, 8), anchor="w", justify="left",
+                       bg=CARD, fg=MUTED, font=(fam, 10), anchor="w", justify="left",
                        wraplength=430).pack(fill="x", padx=(22, 0), pady=(2, 0))
 
     def _initial_focus(self):
@@ -230,12 +230,12 @@ class PlatformOrgDialog(BaseDialog):
         body = tk.Frame(card, bg=CARD)
         body.pack(fill="both", expand=True, padx=16, pady=12)
 
-        tk.Label(body, text="从平台拉取库存组织", bg=CARD, fg=INK, font=(fam, 13, "bold")).pack(anchor="w")
+        tk.Label(body, text="从平台拉取库存组织", bg=CARD, fg=INK, font=(fam, 15, "bold")).pack(anchor="w")
         sub = f"平台「库存组织」下拉共读取 {len(platform_orgs or [])} 个组织"
         if fetched_at:
             sub += f"（{fetched_at}）"
         sub += "。默认勾选「新增」与「名称有变更」两类；应用只改内存，关闭本窗口后在主界面保存才写入 material_specs.json。"
-        _wrapped_label(body, text=sub, bg=CARD, fg=MUTED, font=(fam, 8), justify="left", anchor="w",
+        _wrapped_label(body, text=sub, bg=CARD, fg=MUTED, font=(fam, 10), justify="left", anchor="w",
                        wraplength=800).pack(fill="x", pady=(2, 6))
 
         stats = f"新增 {n_new} 个 · 更新名称 {n_ren} 个 · 已存在且一致 {n_same} 个"
@@ -244,7 +244,7 @@ class PlatformOrgDialog(BaseDialog):
             stats += f" · 配置中有 {len(missing)} 个组织不在平台本次列表（保留不变：{shown}）"
         if ignored:
             stats += f" · 忽略 {ignored} 条不合规数据"
-        _wrapped_label(body, text=stats, bg=CARD, fg=TEXT2, font=(fam, 8), justify="left", anchor="w",
+        _wrapped_label(body, text=stats, bg=CARD, fg=TEXT2, font=(fam, 10), justify="left", anchor="w",
                        wraplength=800).pack(fill="x", pady=(0, 8))
 
         btn_row = tk.Frame(body, bg=CARD)
@@ -255,7 +255,7 @@ class PlatformOrgDialog(BaseDialog):
         _ghost_btn(btn_row, "全部不选", self._clear_all, fam).pack(side="left")
         _ghost_btn(btn_row, "全选可应用", self._select_all, fam).pack(side="left", padx=(0, 6))
 
-        self.msg_lbl = _wrapped_label(body, text="", bg=CARD, fg=MUTED, font=(fam, 8), justify="left",
+        self.msg_lbl = _wrapped_label(body, text="", bg=CARD, fg=MUTED, font=(fam, 10), justify="left",
                                       anchor="w", wraplength=800)
         self.msg_lbl.pack(side="bottom", fill="x", pady=(6, 0))
 
@@ -425,9 +425,9 @@ class OrgManagerDialog(BaseDialog):
         body.pack(fill="both", expand=True, padx=16, pady=12)
 
         fam = self.fam
-        tk.Label(body, text="库存组织管理", bg=CARD, fg=INK, font=(fam, 13, "bold")).pack(anchor="w")
+        tk.Label(body, text="库存组织管理", bg=CARD, fg=INK, font=(fam, 15, "bold")).pack(anchor="w")
         tk.Label(
-            body, bg=CARD, fg=MUTED, font=(fam, 8), justify="left", anchor="w",
+            body, bg=CARD, fg=MUTED, font=(fam, 10), justify="left", anchor="w",
             text="库存组织决定运行时使用哪套脚本集（制冷 / 暖通 / 希克斯 / 华凌），也可标记为不执行。\n"
                  "「拉取平台组织」调用同目录 midea_inspection.exe 只读读取 GSC「库存组织」下拉，对比后可一键新增/更新名称。\n"
                  "下方改动只作用于内存：关闭本窗口后，在主界面点「保存 / Ctrl+S」才会写入 material_specs.json。",
@@ -444,11 +444,11 @@ class OrgManagerDialog(BaseDialog):
 
         self.msg_lbl = _wrapped_label(
             body, text="新增组织只能点左下「拉取平台组织」从平台结果勾选添加；双击一行或选中后点「编辑选中」修改；删除组织需确认，删除后可在主界面「撤销」或 Ctrl+Z 恢复。",
-            bg=CARD, fg=TEXT2, font=(fam, 8), justify="left", anchor="w", wraplength=740,
+            bg=CARD, fg=TEXT2, font=(fam, 10), justify="left", anchor="w", wraplength=740,
         )
         self.msg_lbl.pack(side="bottom", fill="x", pady=(6, 0))
 
-        self.summary_lbl = tk.Label(body, text="", bg=CARD, fg=MUTED, font=(fam, 8), anchor="w")
+        self.summary_lbl = tk.Label(body, text="", bg=CARD, fg=MUTED, font=(fam, 10), anchor="w")
         self.summary_lbl.pack(side="bottom", fill="x", pady=(6, 0))
 
         twrap = tk.Frame(body, bg=CARD)
@@ -763,9 +763,9 @@ class OpenInspectionOrgDialog(BaseDialog):
         body = tk.Frame(wrap, bg=CARD)
         body.pack(fill="both", expand=True, padx=18, pady=16)
 
-        tk.Label(body, text="打开物料检验表页面", bg=CARD, fg=INK, font=(fam, 13, "bold")).pack(anchor="w")
+        tk.Label(body, text="打开物料检验表页面", bg=CARD, fg=INK, font=(fam, 15, "bold")).pack(anchor="w")
         _wrapped_label(
-            body, bg=CARD, fg=MUTED, font=(fam, 8), justify="left", wraplength=520,
+            body, bg=CARD, fg=MUTED, font=(fam, 10), justify="left", wraplength=520,
             text="只连接 GSC 并打开页面，不填值、不提交、不写台账、不改配置。\n"
                  "优先用 Chrome 历史里「所选组织 + 该物料」的检验表链接；没有历史则进查询页按物料编码与所选送货单状态筛选定位。\n"
                  "送货单状态选 打开 且查不到数据时，会自动改用 关闭 再查一次；两次都无结果才弹窗提示。",
@@ -773,10 +773,10 @@ class OpenInspectionOrgDialog(BaseDialog):
 
         form = tk.Frame(body, bg=CARD)
         form.pack(fill="x")
-        tk.Label(form, text="物料编码", bg=CARD, fg=TEXT2, font=(fam, 9), anchor="w").pack(anchor="w")
-        tk.Label(form, text=item_code, bg=CARD, fg=INK, font=(mono, 11, "bold"), anchor="w").pack(anchor="w", pady=(1, 8))
+        tk.Label(form, text="物料编码", bg=CARD, fg=TEXT2, font=(fam, 11), anchor="w").pack(anchor="w")
+        tk.Label(form, text=item_code, bg=CARD, fg=INK, font=(mono, 13, "bold"), anchor="w").pack(anchor="w", pady=(1, 8))
 
-        tk.Label(form, text="库存组织（下拉含平台中文名，可选择或自定义输入）", bg=CARD, fg=TEXT2, font=(fam, 9), anchor="w").pack(anchor="w")
+        tk.Label(form, text="库存组织（下拉含平台中文名，可选择或自定义输入）", bg=CARD, fg=TEXT2, font=(fam, 11), anchor="w").pack(anchor="w")
         ordered = []
         for code, info in self._orgs.items():
             if not info.get("skip") and info.get("set") == self._set_name:
@@ -793,29 +793,29 @@ class OpenInspectionOrgDialog(BaseDialog):
         combo_wrap.pack(fill="x", pady=(2, 3))
         self.combo = ttk.Combobox(
             combo_wrap, textvariable=self.org_var, values=[self._org_display(c) for c in ordered], state="normal",
-            width=48, font=(mono, 9), style="Spec.TCombobox",
+            width=48, font=(mono, 11), style="Spec.TCombobox",
         )
         self.combo.pack(fill="x", padx=3, pady=2)
         _wrapped_label(
-            form, bg=CARD, fg=MUTED, font=(fam, 8), justify="left", anchor="w", wraplength=460,
+            form, bg=CARD, fg=MUTED, font=(fam, 10), justify="left", anchor="w", wraplength=460,
             text="下拉项显示「编码（平台中文名）」，同脚本集可执行组织排最前；也可直接输入其它平台组织编码（如 INV_X11，可省略 INV_ 写成 X11）。",
         ).pack(fill="x", pady=(0, 5))
-        tk.Label(form, text="送货单状态（查询页定位时使用）", bg=CARD, fg=TEXT2, font=(fam, 9), anchor="w").pack(anchor="w")
+        tk.Label(form, text="送货单状态（查询页定位时使用）", bg=CARD, fg=TEXT2, font=(fam, 11), anchor="w").pack(anchor="w")
         self.status_var = tk.StringVar(master=self, value=DELIVERY_STATUS_LABELS["OPEN"])
         self.status_combo = ttk.Combobox(
             form, textvariable=self.status_var, values=list(DELIVERY_STATUS_LABELS.values()),
-            state="readonly", width=12, font=(mono, 9), style="Spec.TCombobox",
+            state="readonly", width=12, font=(mono, 11), style="Spec.TCombobox",
         )
         self.status_combo.pack(anchor="w", pady=(2, 3))
         _wrapped_label(
-            form, bg=CARD, fg=MUTED, font=(fam, 8), justify="left", anchor="w", wraplength=460,
+            form, bg=CARD, fg=MUTED, font=(fam, 10), justify="left", anchor="w", wraplength=460,
             text="默认 打开（常规待检单据）；选 打开 时若查询页查不到数据会自动改用 关闭 再查一次，两次都无结果才弹窗提示。\n"
                  "手动选 关闭 / 取消 可按对应状态在查询页查找已关闭/已取消的送货单（不再自动切换状态）。\n"
                  "只影响查询页定位：历史记录里的检验表链接不区分送货单状态，仍优先使用历史记录。",
         ).pack(fill="x", pady=(0, 5))
-        self.info_lbl = _wrapped_label(form, text="", bg=CARD, fg=MUTED, font=(fam, 8), justify="left", anchor="w", wraplength=460)
+        self.info_lbl = _wrapped_label(form, text="", bg=CARD, fg=MUTED, font=(fam, 10), justify="left", anchor="w", wraplength=460)
         self.info_lbl.pack(fill="x", pady=(0, 2))
-        self.err_lbl = _wrapped_label(form, text="", bg=CARD, fg=DANGER, font=(fam, 8), justify="left", anchor="w", wraplength=460)
+        self.err_lbl = _wrapped_label(form, text="", bg=CARD, fg=DANGER, font=(fam, 10), justify="left", anchor="w", wraplength=460)
         self.err_lbl.pack(fill="x", pady=(4, 0))
 
         btns = tk.Frame(body, bg=CARD)

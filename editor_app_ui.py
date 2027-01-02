@@ -45,7 +45,7 @@ class _UiMixin:
             pass
         style.configure(
             "Spec.Treeview", background=CARD, fieldbackground=CARD, foreground=INK,
-            rowheight=self._px(27), borderwidth=0, font=(self.fam, 9),
+            rowheight=self._px(31), borderwidth=0, font=(self.fam, 11),
         )
         style.map(
             "Spec.Treeview",
@@ -54,7 +54,7 @@ class _UiMixin:
         )
         style.configure(
             "Spec.Treeview.Heading", background=NEUTRAL_BG, foreground=NEUTRAL_FG,
-            relief="flat", borderwidth=0, font=(self.fam, 8, "bold"), padding=(4, 5),
+            relief="flat", borderwidth=0, font=(self.fam, 10, "bold"), padding=(4, 5),
         )
         style.map("Spec.Treeview.Heading", background=[("active", HEADING_ACTIVE_BG)])
         style.configure("Spec.TCombobox", padding=3, arrowsize=13)
@@ -65,7 +65,7 @@ class _UiMixin:
             selectbackground=[("readonly", CARD)],
             selectforeground=[("readonly", INK)],
         )
-        self.root.option_add("*TCombobox*Listbox.font", (self.fam, 9))
+        self.root.option_add("*TCombobox*Listbox.font", (self.fam, 11))
 
     def _build_ui(self):
         self.root.configure(bg=BG)
@@ -155,7 +155,7 @@ class _UiMixin:
         bar.pack(side="top", fill="x")
         tk.Label(
             bar, text="从启动界面进入 · 编辑并保存后关闭窗口即可返回（返回后启动界面自动刷新组织与统计）",
-            bg=ROW_SEL, fg=BLUE, font=(fam, 9, "bold"), anchor="w",
+            bg=ROW_SEL, fg=BLUE, font=(fam, 11, "bold"), anchor="w",
         ).pack(side="left", padx=(18, 10), pady=6)
         _ghost_btn(bar, "返回启动界面", self._on_close, fam, small=True, blue=True).pack(side="right", padx=14, pady=4)
 
@@ -166,17 +166,17 @@ class _UiMixin:
         header.pack(side="top", fill="x", padx=18, pady=(12, 8))
         hl = tk.Frame(header, bg=BG)
         hl.pack(side="left", anchor="w")
-        tk.Label(hl, text="MIDEA GSC · 送货单打印及质检录入", bg=BG, fg=BLUE, font=(fam, 8, "bold")).pack(anchor="w")
-        tk.Label(hl, text="物料检验规格编辑器", bg=BG, fg=INK, font=(fam, 17, "bold")).pack(anchor="w", pady=(1, 2))
+        tk.Label(hl, text="MIDEA GSC · 送货单打印及质检录入", bg=BG, fg=BLUE, font=(fam, 10, "bold")).pack(anchor="w")
+        tk.Label(hl, text="物料检验规格编辑器", bg=BG, fg=INK, font=(fam, 20, "bold")).pack(anchor="w", pady=(1, 2))
         self.header_sub_lbl = tk.Label(
-            hl, bg=BG, fg=MUTED, font=(fam, 9), justify="left", wraplength=680,
+            hl, bg=BG, fg=MUTED, font=(fam, 11), justify="left", wraplength=680,
             text="按库存组织维护检验行规格；最右栏只读展示平台计量校验项目与顺序，便于对照填写。保存后立即生效。",
         )
         self.header_sub_lbl.pack(anchor="w")
         hot_row = tk.Frame(hl, bg=BG)
         hot_row.pack(anchor="w", pady=(2, 0))
         self.hotkey_lbl = tk.Label(
-            hot_row, bg=BG, fg=MUTED, font=(fam, 8), justify="left",
+            hot_row, bg=BG, fg=MUTED, font=(fam, 10), justify="left",
             text="Ctrl+S 保存 · Ctrl+Z 撤销 · F5 重新加载",
         )
         self.hotkey_lbl.pack(side="left")
@@ -196,9 +196,9 @@ class _UiMixin:
         _primary_btn(btns, "保存  Ctrl+S", self._on_save, fam).pack(side="left")
         meta = tk.Frame(hr, bg=BG)
         meta.pack(anchor="e", pady=(7, 0))
-        self.dirty_lbl = tk.Label(meta, text="", bg=BG, fg=MUTED, font=(fam, 8, "bold"))
+        self.dirty_lbl = tk.Label(meta, text="", bg=BG, fg=MUTED, font=(fam, 10, "bold"))
         self.dirty_lbl.pack(side="left", padx=(0, 8))
-        self.path_lbl = tk.Label(meta, text="", bg=BG, fg=MUTED, font=(fam, 8), justify="right")
+        self.path_lbl = tk.Label(meta, text="", bg=BG, fg=MUTED, font=(fam, 10), justify="right")
         self.path_lbl.pack(side="left")
         header.bind("<Configure>", self._on_header_configure, add="+")
 
@@ -209,10 +209,10 @@ class _UiMixin:
         status.pack(side="bottom", fill="x", padx=18, pady=(0, 10))
         sin = tk.Frame(status, bg=CARD)
         sin.pack(fill="x", padx=12, pady=5)
-        self.status_lbl = tk.Label(sin, text="", bg=CARD, fg=INK, font=(fam, 8), anchor="w",
+        self.status_lbl = tk.Label(sin, text="", bg=CARD, fg=INK, font=(fam, 10), anchor="w",
                                    justify="left", wraplength=780)
         self.status_lbl.pack(side="left", fill="x", expand=True)
-        self.summary_lbl = tk.Label(sin, text="", bg=CARD, fg=MUTED, font=(fam, 8), anchor="e")
+        self.summary_lbl = tk.Label(sin, text="", bg=CARD, fg=MUTED, font=(fam, 10), anchor="e")
         self.summary_lbl.pack(side="right")
         sin.bind("<Configure>", self._on_status_configure, add="+")
 
@@ -231,7 +231,7 @@ class _UiMixin:
         self.body_canvas.grid(row=0, column=0, sticky="nsew")
         self.body_hsb.grid(row=1, column=0, sticky="ew", pady=(4, 0))
         self.body_hint = tk.Label(
-            self.body_outer, bg=BG, fg=AMBER, font=(fam, 8),
+            self.body_outer, bg=BG, fg=AMBER, font=(fam, 10),
             text="窗口较窄：可拖动下方横向滚动条，或按住 Shift + 滚轮查看右侧栏",
         )
         body = tk.Frame(self.body_canvas, bg=BG)
@@ -240,11 +240,11 @@ class _UiMixin:
         body.grid_rowconfigure(0, weight=1)
         # 物料栏 / 行规格栏 / 平台项目栏三栏一起参与横向拉伸（多余宽度三栏均分），
         # 行规格栏不再独占大头：默认窗口下行规格约 405、平台约 335、物料约 360（逻辑像素）。
-        body.grid_columnconfigure(1, weight=1, minsize=self._px(356))
-        body.grid_columnconfigure(2, weight=1, minsize=self._px(400))
+        body.grid_columnconfigure(1, weight=1, minsize=self._px(370))
+        body.grid_columnconfigure(2, weight=1, minsize=self._px(440))
         body.grid_columnconfigure(3, weight=1, minsize=self._px(330))
 
-        left = self._make_card(body, width=self._px(244))
+        left = self._make_card(body, width=self._px(290))
         left.grid(row=0, column=0, sticky="nsew", padx=(0, 6))
         mid = self._make_card(body)
         mid.grid(row=0, column=1, sticky="nsew", padx=(0, 6))
@@ -258,7 +258,7 @@ class _UiMixin:
         self._build_right(right)
         self._build_items(items)
 
-        self._body_min_w = (self._px(244) + self._px(356) + self._px(400)
+        self._body_min_w = (self._px(290) + self._px(370) + self._px(440)
                             + self._px(330) + self._px(18))
         self.body_canvas.bind("<Configure>", self._on_body_canvas_configure, add="+")
         body.bind("<Configure>", self._on_body_inner_configure, add="+")
@@ -341,7 +341,8 @@ class _UiMixin:
                 pass
 
     def _make_card(self, parent, width=None):
-        card = tk.Frame(parent, bg=CARD, highlightthickness=1, highlightbackground=LINE, highlightcolor=LINE)
+        from midea_core import ui_kit
+        card = ui_kit.RoundedCard(parent, fill=CARD, outer_bg=BG, padx=12, pady=10)
         if width is not None:
             card.configure(width=width)
             card.grid_propagate(False)
@@ -350,15 +351,15 @@ class _UiMixin:
 
     def _build_left(self, card):
         fam = self.fam
-        inner = tk.Frame(card, bg=CARD)
-        inner.pack(fill="both", expand=True, padx=12, pady=(12, 8))
+        inner = tk.Frame(card.body, bg=CARD)
+        inner.pack(fill="both", expand=True)
         hdr = tk.Frame(inner, bg=CARD)
         hdr.pack(fill="x")
-        tk.Label(hdr, text="库存组织", bg=CARD, fg=INK, font=(fam, 11, "bold")).pack(side="left")
+        tk.Label(hdr, text="库存组织", bg=CARD, fg=INK, font=(fam, 13, "bold")).pack(side="left")
         _ghost_btn(hdr, "管理组织…", self._manage_orgs, fam, small=True, blue=True).pack(side="right")
         _ghost_btn(hdr, "脚本集…", self._manage_sets, fam, small=True, blue=True).pack(side="right", padx=(0, 4))
         _wrapped_label(inner, text="选择组织编辑脚本集规格；「脚本集…」新建/管理脚本集", bg=CARD, fg=MUTED,
-                       font=(fam, 8), justify="left", anchor="w", wraplength=196).pack(fill="x", pady=(1, 5))
+                       font=(fam, 10), justify="left", anchor="w", wraplength=196).pack(fill="x", pady=(1, 5))
         self.left_canvas = tk.Canvas(inner, bg=CARD, highlightthickness=0, bd=0)
         self.left_canvas.pack(fill="both", expand=True)
         self.left_list = tk.Frame(self.left_canvas, bg=CARD)
@@ -374,13 +375,13 @@ class _UiMixin:
 
     def _build_mid(self, card):
         fam = self.fam
-        inner = tk.Frame(card, bg=CARD)
-        inner.pack(fill="both", expand=True, padx=12, pady=(12, 8))
+        inner = tk.Frame(card.body, bg=CARD)
+        inner.pack(fill="both", expand=True)
 
         title_row = tk.Frame(inner, bg=CARD)
         title_row.pack(fill="x")
-        tk.Label(title_row, text="物料", bg=CARD, fg=INK, font=(fam, 11, "bold")).pack(side="left")
-        self.mat_count_lbl = tk.Label(title_row, text="", bg=CARD, fg=MUTED, font=(fam, 8))
+        tk.Label(title_row, text="物料", bg=CARD, fg=INK, font=(fam, 13, "bold")).pack(side="left")
+        self.mat_count_lbl = tk.Label(title_row, text="", bg=CARD, fg=MUTED, font=(fam, 10))
         self.mat_count_lbl.pack(side="right")
 
         search_row = tk.Frame(inner, bg=CARD)
@@ -391,10 +392,10 @@ class _UiMixin:
         self.search_var.trace_add("write", self._on_search_change)
         self.search_entry = tk.Entry(
             swrap, textvariable=self.search_var, bd=0, relief="flat", bg=CARD, fg=INK,
-            insertbackground=INK, font=(fam, 9),
+            insertbackground=INK, font=(fam, 11),
         )
         self.search_entry.pack(fill="x", padx=7, pady=4)
-        self.search_hint = tk.Label(swrap, text="搜索物料编码…", bg=CARD, fg=HINT, font=(fam, 8))
+        self.search_hint = tk.Label(swrap, text="搜索物料编码…", bg=CARD, fg=HINT, font=(fam, 10))
         self.search_hint.bind("<Button-1>", lambda e: self.search_entry.focus_set())
         self.search_entry.bind("<FocusIn>", lambda e: self.search_hint.place_forget())
         self.search_entry.bind("<FocusOut>", lambda e: self._update_search_hint())
@@ -402,12 +403,12 @@ class _UiMixin:
 
         filter_row = tk.Frame(inner, bg=CARD)
         filter_row.pack(fill="x", pady=(0, 6))
-        tk.Label(filter_row, text="模式筛选", bg=CARD, fg=MUTED, font=(fam, 8)).pack(side="left")
+        tk.Label(filter_row, text="模式筛选", bg=CARD, fg=MUTED, font=(fam, 10)).pack(side="left")
         self.mode_filter_var = tk.StringVar(master=self.root, value=ALL_MODES)
         self.mode_filter_combo = ttk.Combobox(
             filter_row, textvariable=self.mode_filter_var, state="readonly",
             values=[ALL_MODES, MODE_LABELS["fill"], MODE_LABELS["submit_only"], MODE_LABELS["noop"]],
-            width=9, font=(fam, 8), style="Spec.TCombobox",
+            width=9, font=(fam, 10), style="Spec.TCombobox",
         )
         self.mode_filter_combo.pack(side="right")
         self.mode_filter_combo.bind("<<ComboboxSelected>>", self._on_filter_change)
@@ -423,11 +424,11 @@ class _UiMixin:
         self.mat_tree.heading("rows", text="行数", anchor="center")
         self.mat_tree.heading("arch", text="存档", anchor="center")
         self.mat_tree.heading("used30", text="30天平台调用", anchor="center")
-        self.mat_tree.column("code", width=self._px(118), minwidth=self._px(96), anchor="w", stretch=False)
-        self.mat_tree.column("mode", width=self._px(62), minwidth=self._px(56), anchor="center", stretch=False)
-        self.mat_tree.column("rows", width=self._px(36), minwidth=self._px(32), anchor="center", stretch=False)
-        self.mat_tree.column("arch", width=self._px(40), minwidth=self._px(36), anchor="center", stretch=False)
-        self.mat_tree.column("used30", width=self._px(84), minwidth=self._px(76), anchor="center", stretch=False)
+        self.mat_tree.column("code", width=self._px(138), minwidth=self._px(110), anchor="w", stretch=False)
+        self.mat_tree.column("mode", width=self._px(80), minwidth=self._px(72), anchor="center", stretch=False)
+        self.mat_tree.column("rows", width=self._px(44), minwidth=self._px(38), anchor="center", stretch=False)
+        self.mat_tree.column("arch", width=self._px(48), minwidth=self._px(42), anchor="center", stretch=False)
+        self.mat_tree.column("used30", width=self._px(92), minwidth=self._px(80), anchor="center", stretch=False)
         self.mat_tree.tag_configure("noop", foreground=HINT)
         self.mat_tree.tag_configure("submit_only", foreground=LINK_BLUE)
         mscroll = ttk.Scrollbar(wrap, orient="vertical", command=self.mat_tree.yview)
@@ -438,7 +439,7 @@ class _UiMixin:
         self.mat_tree.bind("<Double-1>", self._on_mat_dblclick, add="+")
         self.mat_tree.bind("<F2>", lambda e: self._edit_material())
 
-        self.mat_empty_lbl = tk.Label(wrap, text="", bg=CARD, fg=MUTED, font=(fam, 9), justify="center")
+        self.mat_empty_lbl = tk.Label(wrap, text="", bg=CARD, fg=MUTED, font=(fam, 11), justify="center")
 
         btn_row = tk.Frame(inner, bg=CARD)
         btn_row.pack(fill="x")
@@ -452,7 +453,7 @@ class _UiMixin:
         self.open_btn.pack(side="left", anchor="n")
         _wrapped_label(
             open_row, text="只打开页面，不填表不提交；组织可选/自定义；状态默认打开，无数据自动改关闭再查",
-            bg=CARD, fg=MUTED, font=(fam, 8), justify="left", anchor="w", wraplength=196,
+            bg=CARD, fg=MUTED, font=(fam, 10), justify="left", anchor="w", wraplength=196,
         ).pack(side="left", fill="x", expand=True, padx=(8, 0))
         self._update_search_hint()
 
@@ -469,7 +470,7 @@ class _UiMixin:
             pass
         body = tk.Frame(top, bg=CARD)
         body.pack(fill="both", expand=True, padx=16, pady=12)
-        tk.Label(body, text="快捷键", bg=CARD, fg=INK, font=(fam, 11, "bold")).grid(
+        tk.Label(body, text="快捷键", bg=CARD, fg=INK, font=(fam, 13, "bold")).grid(
             row=0, column=0, columnspan=2, sticky="w", pady=(0, 8))
         rows = (
             ("Ctrl+S", "保存配置"),
@@ -481,25 +482,25 @@ class _UiMixin:
             ("Esc", "取消编辑 / 关闭弹窗"),
         )
         for i, (key, desc) in enumerate(rows, start=1):
-            tk.Label(body, text=key, bg=CARD, fg=LINK_BLUE, font=(self.mono, 9, "bold"), anchor="w").grid(
+            tk.Label(body, text=key, bg=CARD, fg=LINK_BLUE, font=(self.mono, 11, "bold"), anchor="w").grid(
                 row=i, column=0, sticky="w", pady=2, padx=(0, 14))
-            tk.Label(body, text=desc, bg=CARD, fg=TEXT2, font=(fam, 9), anchor="w",
+            tk.Label(body, text=desc, bg=CARD, fg=TEXT2, font=(fam, 11), anchor="w",
                      justify="left", wraplength=260).grid(row=i, column=1, sticky="w", pady=2)
         tk.Button(body, text="关闭", command=top.destroy, bg="#F3F4F6", fg="#374151", relief="flat", bd=0,
-                  padx=14, pady=5, font=(fam, 9), cursor="hand2").grid(
+                  padx=14, pady=5, font=(fam, 11), cursor="hand2").grid(
             row=len(rows) + 1, column=0, columnspan=2, sticky="e", pady=(10, 0))
         top.bind("<Escape>", lambda _e: top.destroy())
         return top
 
     def _build_right(self, card):
         fam = self.fam
-        self.right_inner = tk.Frame(card, bg=CARD)
-        self.right_inner.pack(fill="both", expand=True, padx=12, pady=(12, 8))
+        self.right_inner = tk.Frame(card.body, bg=CARD)
+        self.right_inner.pack(fill="both", expand=True)
 
         # 空状态
         self.empty_detail = tk.Frame(self.right_inner, bg=CARD)
         tk.Label(
-            self.empty_detail, bg=CARD, fg=MUTED, font=(fam, 10), justify="center",
+            self.empty_detail, bg=CARD, fg=MUTED, font=(fam, 12), justify="center",
             text="请在左侧选择库存组织与物料\n或点击中间「＋ 新增物料」",
         ).pack(expand=True)
 
@@ -507,13 +508,13 @@ class _UiMixin:
         self.detail_frame = tk.Frame(self.right_inner, bg=CARD)
         dhead = tk.Frame(self.detail_frame, bg=CARD)
         dhead.pack(fill="x")
-        self.d_code = tk.Label(dhead, text="", bg=CARD, fg=INK, font=(self.mono, 15, "bold"))
+        self.d_code = tk.Label(dhead, text="", bg=CARD, fg=INK, font=(self.mono, 17, "bold"))
         self.d_code.pack(side="left")
-        self.d_badge = tk.Label(dhead, text="", bg=GREEN_BG, fg=GREEN, font=(fam, 8, "bold"), padx=7, pady=2)
+        self.d_badge = tk.Label(dhead, text="", bg=GREEN_BG, fg=GREEN, font=(fam, 10, "bold"), padx=7, pady=2)
         self.d_badge.pack(side="left", padx=(10, 0))
 
         self.d_info = tk.Label(
-            self.detail_frame, bg=INFO_BG, fg=TEXT2, font=(fam, 8), justify="left",
+            self.detail_frame, bg=INFO_BG, fg=TEXT2, font=(fam, 10), justify="left",
             anchor="w", padx=8, pady=5, wraplength=560, width=1,
         )
         self.d_info.pack(fill="x", pady=(6, 8))
@@ -521,11 +522,11 @@ class _UiMixin:
 
         form = tk.Frame(self.detail_frame, bg=CARD)
         form.pack(fill="x", pady=(0, 8))
-        tk.Label(form, text="模式", bg=CARD, fg=TEXT2, font=(fam, 9)).pack(side="left")
+        tk.Label(form, text="模式", bg=CARD, fg=TEXT2, font=(fam, 11)).pack(side="left")
         self.mode_var = tk.StringVar(master=self.root, value="")
         self.mode_combo = ttk.Combobox(
             form, textvariable=self.mode_var, state="readonly",
-            values=[MODE_LABELS[m] for m in MODES], width=11, font=(fam, 9), style="Spec.TCombobox",
+            values=[MODE_LABELS[m] for m in MODES], width=11, font=(fam, 11), style="Spec.TCombobox",
         )
         self.mode_combo.pack(side="left", padx=(6, 0))
         self.mode_combo.bind("<<ComboboxSelected>>", self._on_mode_change)
@@ -534,8 +535,8 @@ class _UiMixin:
 
         rtool = tk.Frame(self.detail_frame, bg=CARD)
         rtool.pack(fill="x", pady=(0, 5))
-        tk.Label(rtool, text="行规格", bg=CARD, fg=INK, font=(fam, 10, "bold")).pack(side="left")
-        self.d_summary = tk.Label(rtool, text="", bg=CARD, fg=MUTED, font=(fam, 8))
+        tk.Label(rtool, text="行规格", bg=CARD, fg=INK, font=(fam, 12, "bold")).pack(side="left")
+        self.d_summary = tk.Label(rtool, text="", bg=CARD, fg=MUTED, font=(fam, 10))
         self.d_summary.pack(side="left", padx=(8, 0))
         _ghost_btn(rtool, "添加行", self._add_row, fam, small=True).pack(side="right")
         _ghost_btn(rtool, "复制行", self._duplicate_row, fam, small=True).pack(side="right", padx=(0, 5))
@@ -544,13 +545,13 @@ class _UiMixin:
         self.row_host = tk.Frame(self.detail_frame, bg=CARD)
         self.row_host.pack(fill="both", expand=True)
         cols = (
-            ("row", "行号", 42, 42, "center", False),
-            ("type", "类型", 76, 70, "center", False),
-            ("lo", "下限 lo", 88, 62, "e", False),
-            ("hi", "上限 hi", 88, 62, "e", False),
-            ("length", "位数", 50, 44, "center", False),
-            ("value", "固定值", 74, 54, "center", False),
-            ("na", "NA标记", 64, 62, "center", False),
+            ("row", "行号", 38, 36, "center", False),
+            ("type", "类型", 68, 62, "center", False),
+            ("lo", "下限 lo", 80, 62, "e", False),
+            ("hi", "上限 hi", 80, 62, "e", False),
+            ("length", "位数", 44, 40, "center", False),
+            ("value", "固定值", 64, 54, "center", False),
+            ("na", "NA标记", 58, 54, "center", False),
         )
         self.row_tree = ttk.Treeview(
             self.row_host, columns=[c[0] for c in cols], show="headings",
@@ -570,19 +571,19 @@ class _UiMixin:
         self.row_tree.bind("<Double-1>", self._on_row_dblclick, add="+")
         self.row_tree.bind("<<TreeviewSelect>>", self._on_row_select, add="+")
         self.row_empty_lbl = tk.Label(
-            self.row_host, bg=CARD, fg=MUTED, font=(fam, 9), justify="center",
+            self.row_host, bg=CARD, fg=MUTED, font=(fam, 11), justify="center",
             text="", padx=10, pady=6,
         )
 
         _wrapped_label(
-            self.detail_frame, bg=CARD, fg=HINT, font=(fam, 8), justify="left", anchor="w",
+            self.detail_frame, bg=CARD, fg=HINT, font=(fam, 10), justify="left", anchor="w",
             text="双击单元格编辑（Enter 确认 / Esc 取消）；点击「NA标记」列的 ✓/☐ 切换固定值行的 NA 标记；所有修改需保存后写入文件。",
             wraplength=400,
         ).pack(fill="x", pady=(6, 0))
 
     def _build_items(self, card):
         """创建最右栏独立面板（ItemsPanel）；内部控件统一通过 self.items_panel 访问。"""
-        self.items_panel = ItemsPanel(self, card)
+        self.items_panel = ItemsPanel(self, card.body)
 
     def _center_window(self):
         """首次打开按屏幕居中（默认 1680×800，小屏自动缩小）；之后恢复上次关闭时的窗口大小与位置。

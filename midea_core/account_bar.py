@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""启动界面的「平台账号」输入条（条状样式，与原规格编辑器的账号条一致）。
+"""启动界面的「平台账号」输入条（Apple 风格圆角卡片，与「全局设置」条一致）。
 
 用户名 / 密码默认以星号显示，可勾选「显示」临时查看；「加密保存(仅本机)」决定是否用 DPAPI 写入
 credentials.json；「保存账号」保存后重载凭据、刷新前置提示。
@@ -9,18 +9,20 @@ from __future__ import annotations
 import os
 import tkinter as tk
 
+from . import ui_kit
+
 DEFAULT_PALETTE = {
-    "card": "#ffffff",
-    "card_alt": "#f7f9fc",
-    "ink": "#172033",
-    "text2": "#344054",
-    "muted": "#667085",
-    "border": "#d5dce8",
-    "accent": "#1256c4",
-    "accent_hover": "#0b48ab",
-    "danger": "#b42318",
-    "amber": "#b54708",
-    "green": "#067647",
+    "card": ui_kit.CARD,
+    "card_alt": ui_kit.CARD_ALT,
+    "ink": ui_kit.INK,
+    "text2": ui_kit.TEXT2,
+    "muted": ui_kit.MUTED,
+    "border": ui_kit.SEPARATOR,
+    "accent": ui_kit.ACCENT,
+    "accent_hover": ui_kit.ACCENT_HOVER,
+    "danger": ui_kit.DANGER,
+    "amber": ui_kit.WARNING,
+    "green": ui_kit.SUCCESS,
 }
 
 
@@ -46,57 +48,51 @@ class AccountBar:
     def _build(self, parent):
         p = self.pal
         fam = self.fam
-        card = tk.Frame(parent, bg=p["card"], highlightthickness=1, highlightbackground=p["border"])
+        card = ui_kit.RoundedCard(parent, fill=p["card"], outer_bg=ui_kit.BG, border=p["border"],
+                                  padx=12, pady=8)
         card.pack(fill="x", padx=self._padx, pady=self._pady)
         self.card = card
-        inner = tk.Frame(card, bg=p["card"])
-        inner.pack(fill="x", padx=10, pady=5)
-        tk.Label(inner, text="平台账号", bg=p["card"], fg=p["ink"], font=(fam, 9, "bold")).pack(side="left")
-        tk.Label(inner, text="GSC 自动登录", bg=p["card"], fg=p["muted"], font=(fam, 8)).pack(
-            side="left", padx=(6, 12))
+        inner = card.body
+        tk.Label(inner, text="平台账号", bg=p["card"], fg=p["ink"], font=(fam, ui_kit.F_BODY, "bold")).pack(
+            side="left", padx=(0, 12))
 
-        tk.Label(inner, text="用户名", bg=p["card"], fg=p["text2"], font=(fam, 9)).pack(side="left")
+        tk.Label(inner, text="用户名", bg=p["card"], fg=p["text2"], font=(fam, ui_kit.F_BODY)).pack(side="left")
         self.user_var = tk.StringVar(master=self.root)
-        self.user_entry = tk.Entry(
-            inner, textvariable=self.user_var, show="*", width=16, bd=0, relief="flat",
-            bg=p["card_alt"], fg=p["ink"], insertbackground=p["ink"], font=(fam, 9),
-            highlightthickness=1, highlightbackground=p["border"], highlightcolor=p["accent"],
-        )
-        self.user_entry.pack(side="left", padx=(6, 12), ipady=3)
-        tk.Label(inner, text="密码", bg=p["card"], fg=p["text2"], font=(fam, 9)).pack(side="left")
+        self.user_entry = ui_kit.FilledEntry(inner, textvariable=self.user_var, width=96, height=30,
+                                             outer_bg=p["card"], fill=p["card_alt"],
+                                             font=(fam, ui_kit.F_BODY), show="*")
+        self.user_entry.pack(side="left", padx=(6, 12))
+        tk.Label(inner, text="密码", bg=p["card"], fg=p["text2"], font=(fam, ui_kit.F_BODY)).pack(side="left")
         self.pass_var = tk.StringVar(master=self.root)
-        self.pass_entry = tk.Entry(
-            inner, textvariable=self.pass_var, show="*", width=16, bd=0, relief="flat",
-            bg=p["card_alt"], fg=p["ink"], insertbackground=p["ink"], font=(fam, 9),
-            highlightthickness=1, highlightbackground=p["border"], highlightcolor=p["accent"],
-        )
-        self.pass_entry.pack(side="left", padx=(6, 10), ipady=3)
+        self.pass_entry = ui_kit.FilledEntry(inner, textvariable=self.pass_var, width=96, height=30,
+                                             outer_bg=p["card"], fill=p["card_alt"],
+                                             font=(fam, ui_kit.F_BODY), show="*")
+        self.pass_entry.pack(side="left", padx=(6, 10))
         self.show_var = tk.BooleanVar(master=self.root, value=False)
         tk.Checkbutton(
             inner, text="显示", variable=self.show_var, command=self.toggle_visibility,
             bg=p["card"], activebackground=p["card"], fg=p["muted"], selectcolor=p["card"],
-            font=(fam, 8), bd=0, highlightthickness=0, padx=0, pady=0, cursor="hand2",
+            font=(fam, ui_kit.F_CAPTION), bd=0, highlightthickness=0, padx=0, pady=0, cursor="hand2",
         ).pack(side="left", padx=(0, 8))
         self.encrypt_var = tk.BooleanVar(master=self.root, value=False)
         self.encrypt_cb = tk.Checkbutton(
             inner, text="加密保存(仅本机)", variable=self.encrypt_var,
             bg=p["card"], activebackground=p["card"], fg=p["muted"], selectcolor=p["card"],
-            font=(fam, 8), bd=0, highlightthickness=0, padx=0, pady=0, cursor="hand2",
+            font=(fam, ui_kit.F_CAPTION), bd=0, highlightthickness=0, padx=0, pady=0, cursor="hand2",
         )
         self.encrypt_cb.pack(side="left", padx=(0, 8))
         if os.name != "nt":
             self.encrypt_cb.config(state="disabled")
-        self.save_btn = tk.Button(
-            inner, text="保存账号", command=self.save,
-            bg=p["accent"], fg="#ffffff", activebackground=p["accent_hover"], activeforeground="#ffffff",
-            relief="flat", bd=0, padx=10, pady=3, font=(fam, 9, "bold"), cursor="hand2",
+        self.save_btn = ui_kit.PillButton(
+            inner, "保存账号", self.save, variant="primary", font=(fam, ui_kit.F_CAPTION, "bold"),
+            outer_bg=p["card"], padx=12, pady=5,
         )
         self.save_btn.pack(side="left")
-        self.status_lbl = tk.Label(inner, text="", bg=p["card"], fg=p["muted"], font=(fam, 8), anchor="e")
+        self.status_lbl = tk.Label(inner, text="", bg=p["card"], fg=p["muted"], font=(fam, ui_kit.F_CAPTION), anchor="e")
         self.status_lbl.pack(side="right", padx=(10, 0))
         for entry in (self.user_entry, self.pass_entry):
             entry.bind("<Return>", lambda _e: self.save())
-            entry._midea_secret = True
+            entry.entry._midea_secret = True
 
     # ---------------- 读取 / 显示 / 保存
 
@@ -112,13 +108,13 @@ class AccountBar:
             default_enc = True
         self.encrypt_var.set(default_enc)
         if info.get("decrypt_failed"):
-            self.status_lbl.config(text="原密码在其他电脑/用户下加密，本机无法解密，请重新输入密码后保存", fg=self.pal["amber"])
+            self.status_lbl.config(text="无法解密，请重输", fg=self.pal["amber"])
         elif info.get("username") and info.get("password"):
-            self.status_lbl.config(text="已读取 credentials.json（星号隐藏）", fg=self.pal["muted"])
+            self.status_lbl.config(text="已读取", fg=self.pal["muted"])
         elif info.get("exists"):
-            self.status_lbl.config(text="账号或密码不完整，请补充后保存", fg=self.pal["amber"])
+            self.status_lbl.config(text="不完整", fg=self.pal["amber"])
         else:
-            self.status_lbl.config(text="未配置平台账号，请填写后保存", fg=self.pal["amber"])
+            self.status_lbl.config(text="未配置", fg=self.pal["amber"])
         return info
 
     def toggle_visibility(self):
@@ -150,16 +146,16 @@ class AccountBar:
         user = self.user_var.get().strip()
         pwd = self.pass_var.get()
         if not user:
-            self.status_lbl.config(text="请填写平台用户名", fg=self.pal["danger"])
+            self.status_lbl.config(text="请填用户名", fg=self.pal["danger"])
             self.user_entry.focus_set()
             return False
         if not pwd:
-            self.status_lbl.config(text="请填写平台密码", fg=self.pal["danger"])
+            self.status_lbl.config(text="请填密码", fg=self.pal["danger"])
             self.pass_entry.focus_set()
             return False
         info = self._loaded if isinstance(self._loaded, dict) else {}
         if info.get("username") == user and info.get("password") == pwd:
-            self.status_lbl.config(text="平台账号未修改", fg=self.pal["muted"])
+            self.status_lbl.config(text="未修改", fg=self.pal["muted"])
             return True
         encrypt = bool(self.encrypt_var.get()) if os.name == "nt" else False
         ok, msg = cred.save_credentials(user, pwd, encrypt=encrypt)
@@ -169,9 +165,9 @@ class AccountBar:
         cred.reload_credentials()
         self.refresh()
         env_override = bool(os.environ.get("MIDEA_GSC_USER") or os.environ.get("MIDEA_GSC_PASS"))
-        note = "已保存平台账号（credentials.json）"
+        note = "已保存"
         if env_override:
-            note += "；注意：环境变量 MIDEA_GSC_USER / MIDEA_GSC_PASS 优先于此文件"
+            note += "；注意：环境变量 MIDEA_GSC_USER / MIDEA_GSC_PASS 优先"
             self.status_lbl.config(text=note, fg=self.pal["amber"])
         else:
             self.status_lbl.config(text=note, fg=self.pal["green"])

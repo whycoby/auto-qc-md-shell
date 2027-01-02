@@ -116,10 +116,10 @@ def test_review_fixes():
     check("编辑器固定像素尺寸随 DPI 缩放",
           callable(getattr(se, "dpi_scale_factor", None))
           and callable(getattr(se.SpecEditorApp, "_px", None))
-          and "rowheight=self._px(27)" in inspect.getsource(se.SpecEditorApp._build_style)
-          and "self._px(400)" in src_se_ui and "self._px(330)" in src_se_ui
+          and "rowheight=self._px(31)" in inspect.getsource(se.SpecEditorApp._build_style)
+          and "self._px(440)" in src_se_ui and "self._px(330)" in src_se_ui
           and "weight=1" in src_se_ui
-          and "self._px(118)" in inspect.getsource(se.SpecEditorApp._build_mid)
+          and "self._px(138)" in inspect.getsource(se.SpecEditorApp._build_mid)
           and "self._px(width)" in inspect.getsource(se.SpecEditorApp._build_right))
     fake_sc = object.__new__(se.SpecEditorApp)
     fake_sc.ui_scale = 1.5

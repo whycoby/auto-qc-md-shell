@@ -115,9 +115,9 @@ def open_ledger_window(root, fam):
 
     bar = tk.Frame(body, bg="#FFFFFF")
     bar.pack(fill="x", pady=(6, 6))
-    tk.Label(bar, text="筛选", bg="#FFFFFF", fg="#6B7280", font=(fam, 9)).pack(side="left")
+    tk.Label(bar, text="筛选", bg="#FFFFFF", fg="#6B7280", font=(fam, 11)).pack(side="left")
     kw_var = tk.StringVar(master=top, value="")
-    entry = tk.Entry(bar, textvariable=kw_var, width=34, font=(fam, 10), relief="flat",
+    entry = tk.Entry(bar, textvariable=kw_var, width=34, font=(fam, 12), relief="flat",
                      highlightthickness=1, highlightbackground="#D1D5DB", highlightcolor="#2563EB")
     entry.pack(side="left", padx=(6, 6), ipady=2)
     count_var = tk.StringVar(master=top, value="")
@@ -170,14 +170,14 @@ def open_ledger_window(root, fam):
         refresh()
 
     tk.Button(bar, text="筛选", command=refresh, bg="#2563EB", fg="#FFFFFF", relief="flat", bd=0,
-              padx=12, pady=3, font=(fam, 9, "bold"), cursor="hand2").pack(side="left")
+              padx=12, pady=3, font=(fam, 11, "bold"), cursor="hand2").pack(side="left")
     tk.Button(bar, text="清空", command=clear_kw, bg="#F3F4F6", fg="#374151", relief="flat", bd=0,
-              padx=10, pady=3, font=(fam, 9), cursor="hand2").pack(side="left", padx=(6, 0))
+              padx=10, pady=3, font=(fam, 11), cursor="hand2").pack(side="left", padx=(6, 0))
     tk.Button(bar, text="刷新", command=reload, bg="#F3F4F6", fg="#374151", relief="flat", bd=0,
-              padx=10, pady=3, font=(fam, 9), cursor="hand2").pack(side="left", padx=(6, 0))
+              padx=10, pady=3, font=(fam, 11), cursor="hand2").pack(side="left", padx=(6, 0))
     tk.Button(bar, text="导出 Excel/CSV", command=export, bg="#15803D", fg="#FFFFFF", relief="flat", bd=0,
-              padx=12, pady=3, font=(fam, 9, "bold"), cursor="hand2").pack(side="right")
-    tk.Label(body, textvariable=count_var, bg="#FFFFFF", fg="#6B7280", font=(fam, 8), anchor="w").pack(
+              padx=12, pady=3, font=(fam, 11, "bold"), cursor="hand2").pack(side="right")
+    tk.Label(body, textvariable=count_var, bg="#FFFFFF", fg="#6B7280", font=(fam, 10), anchor="w").pack(
         fill="x", pady=(6, 0))
 
     kw_var.trace_add("write", lambda *a: refresh())

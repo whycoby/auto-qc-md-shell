@@ -81,9 +81,9 @@ def open_account_dialog(root, fam, mono=None, on_saved=None):
     body = tk.Frame(top, bg="#FFFFFF")
     body.pack(fill="both", expand=True, padx=18, pady=14)
     tk.Label(body, text="平台账号（保存后主程序/编辑器立即生效）", bg="#FFFFFF", fg="#1F2937",
-             font=(fam, 10, "bold"), anchor="w").pack(fill="x")
+             font=(fam, 12, "bold"), anchor="w").pack(fill="x")
     tk.Label(body, text="保存位置：同目录 credentials.json（Windows 默认加密，仅本机可解）；不会把密码写入日志。",
-             bg="#FFFFFF", fg="#6B7280", font=(fam, 8), anchor="w").pack(fill="x", pady=(2, 10))
+             bg="#FFFFFF", fg="#6B7280", font=(fam, 10), anchor="w").pack(fill="x", pady=(2, 10))
 
     user_var = tk.StringVar(master=top, value=str(info.get("username") or ""))
     pass_var = tk.StringVar(master=top, value=str(info.get("password") or ""))
@@ -95,25 +95,25 @@ def open_account_dialog(root, fam, mono=None, on_saved=None):
 
     form = tk.Frame(body, bg="#FFFFFF")
     form.pack(fill="x")
-    tk.Label(form, text="用户名", bg="#FFFFFF", fg="#374151", font=(fam, 9), width=6, anchor="w").grid(
+    tk.Label(form, text="用户名", bg="#FFFFFF", fg="#374151", font=(fam, 11), width=6, anchor="w").grid(
         row=0, column=0, sticky="w", pady=4)
-    user_entry = tk.Entry(form, textvariable=user_var, show="*", width=34, font=(mono, 10),
+    user_entry = tk.Entry(form, textvariable=user_var, show="*", width=34, font=(mono, 12),
                           relief="solid", bd=1, highlightthickness=1, highlightcolor="#2563EB")
     user_entry.grid(row=0, column=1, sticky="ew", pady=4)
-    tk.Label(form, text="密码", bg="#FFFFFF", fg="#374151", font=(fam, 9), width=6, anchor="w").grid(
+    tk.Label(form, text="密码", bg="#FFFFFF", fg="#374151", font=(fam, 11), width=6, anchor="w").grid(
         row=1, column=0, sticky="w", pady=4)
-    pass_entry = tk.Entry(form, textvariable=pass_var, show="*", width=34, font=(mono, 10),
+    pass_entry = tk.Entry(form, textvariable=pass_var, show="*", width=34, font=(mono, 12),
                           relief="solid", bd=1, highlightthickness=1, highlightcolor="#2563EB")
     pass_entry.grid(row=1, column=1, sticky="ew", pady=4)
     for ent in (user_entry, pass_entry):
         ent._midea_secret = True
     show_cb = tk.Checkbutton(form, text="显示（窗口失焦后自动恢复星号）", variable=show_var, bg="#FFFFFF",
-                             activebackground="#FFFFFF", fg="#374151", font=(fam, 8), anchor="w",
+                             activebackground="#FFFFFF", fg="#374151", font=(fam, 10), anchor="w",
                              takefocus=0)
     show_cb.grid(row=2, column=1, sticky="w", pady=(2, 0))
     enc_cb = tk.Checkbutton(
         form, text="加密保存（仅本机当前 Windows 用户可解，换电脑需重新填写）", variable=encrypt_var,
-        bg="#FFFFFF", activebackground="#FFFFFF", fg="#374151", font=(fam, 8), anchor="w",
+        bg="#FFFFFF", activebackground="#FFFFFF", fg="#374151", font=(fam, 10), anchor="w",
         takefocus=0,
     )
     enc_cb.grid(row=3, column=1, sticky="w", pady=(2, 0))
@@ -121,7 +121,7 @@ def open_account_dialog(root, fam, mono=None, on_saved=None):
         enc_cb.config(state="disabled")
     hint = "提示：当前使用环境变量 MIDEA_GSC_USER / MIDEA_GSC_PASS，环境变量优先于本文件。" if env_override else ""
     msg_lbl = tk.Label(body, text=hint, bg="#FFFFFF", fg="#B45309" if hint else "#6B7280",
-                       font=(fam, 8), justify="left", anchor="w", wraplength=360)
+                       font=(fam, 10), justify="left", anchor="w", wraplength=360)
     msg_lbl.pack(fill="x", pady=(8, 8))
 
     def _set_show():
@@ -201,10 +201,10 @@ def open_account_dialog(root, fam, mono=None, on_saved=None):
     btns = tk.Frame(body, bg="#FFFFFF")
     btns.pack(fill="x")
     tk.Button(btns, text="保存账号", command=_save, bg="#2563EB", fg="#FFFFFF", activebackground="#1D4ED8",
-              activeforeground="#FFFFFF", relief="flat", font=(fam, 9, "bold"), padx=16, pady=5,
+              activeforeground="#FFFFFF", relief="flat", font=(fam, 11, "bold"), padx=16, pady=5,
               cursor="hand2").pack(side="right")
     tk.Button(btns, text="取消", command=_cancel, bg="#F3F4F6", fg="#374151", activebackground="#E5E7EB",
-              relief="flat", font=(fam, 9), padx=14, pady=5, cursor="hand2").pack(side="right", padx=(0, 8))
+              relief="flat", font=(fam, 11), padx=14, pady=5, cursor="hand2").pack(side="right", padx=(0, 8))
     try:
         ui_clipboard.install_clipboard_support(top)
     except Exception:

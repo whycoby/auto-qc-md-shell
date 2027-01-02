@@ -33,7 +33,7 @@ class _ItemsUiMixin:
     def _build(self, card):
         fam = self.fam
         inner = tk.Frame(card, bg=CARD)
-        inner.pack(fill="both", expand=True, padx=12, pady=(12, 8))
+        inner.pack(fill="both", expand=True)
         self._build_header(inner, fam)
         self._build_fetch_ctx(inner, fam)
         self._build_status_row(inner, fam)
@@ -43,15 +43,15 @@ class _ItemsUiMixin:
         self._build_detail_area(inner, fam)
         _wrapped_label(
             inner, text="仅列计量检验表行（计数/外观类不占行规格）；点「生成行规格」按平台顺序一键生成左侧行规格；点击某行可定位左侧同号行规格，平台数据只读。",
-            bg=CARD, fg=HINT, font=(fam, 8), justify="left", anchor="w", wraplength=300,
+            bg=CARD, fg=HINT, font=(fam, 10), justify="left", anchor="w", wraplength=300,
         ).pack(fill="x", pady=(5, 0))
 
     def _build_header(self, inner, fam):
         """标题行（「平台计量校验项目」+ 只读徽标 + 刷新按钮）、工具条（导出/批量刷新）与只读说明。"""
         hdr = tk.Frame(inner, bg=CARD)
         hdr.pack(fill="x")
-        tk.Label(hdr, text="平台计量校验项目", bg=CARD, fg=INK, font=(fam, 11, "bold")).pack(side="left")
-        tk.Label(hdr, text="只读", bg=SOFT_BG, fg=DEEP_BLUE, font=(fam, 8, "bold"),
+        tk.Label(hdr, text="平台计量校验项目", bg=CARD, fg=INK, font=(fam, 13, "bold")).pack(side="left")
+        tk.Label(hdr, text="只读", bg=SOFT_BG, fg=DEEP_BLUE, font=(fam, 10, "bold"),
                  padx=6, pady=1).pack(side="left", padx=(6, 0))
         self.refresh_btn = _ghost_btn(hdr, "刷新", self.refresh_clicked, fam, small=True, blue=True)
         self.refresh_btn.pack(side="right")
@@ -84,41 +84,41 @@ class _ItemsUiMixin:
         # 取消按钮仅在拉取中显示
         _wrapped_label(
             inner, text="平台当前物料检验表「计量检验」的项目与顺序（序号与行规格行号对应）；只读，不写入配置。",
-            bg=CARD, fg=MUTED, font=(fam, 8), justify="left", anchor="w", wraplength=300,
+            bg=CARD, fg=MUTED, font=(fam, 10), justify="left", anchor="w", wraplength=300,
         ).pack(fill="x", pady=(4, 6))
 
     def _build_fetch_ctx(self, inner, fam):
         """拉取组织下拉框与「自动拉取」勾选框。"""
         ctx = tk.Frame(inner, bg=CARD)
         ctx.pack(fill="x", pady=(0, 4))
-        tk.Label(ctx, text="拉取组织", bg=CARD, fg=TEXT2, font=(fam, 8)).pack(side="left")
+        tk.Label(ctx, text="拉取组织", bg=CARD, fg=TEXT2, font=(fam, 10)).pack(side="left")
         self.auto_var = tk.BooleanVar(master=self.root, value=self.auto_fetch)
         self.auto_cb = tk.Checkbutton(
             ctx, text="自动拉取", variable=self.auto_var, command=self._on_auto_toggle,
-            bg=CARD, activebackground=CARD, fg=TEXT2, selectcolor=CARD, font=(fam, 8),
+            bg=CARD, activebackground=CARD, fg=TEXT2, selectcolor=CARD, font=(fam, 10),
             bd=0, highlightthickness=0, padx=0, pady=0, cursor="hand2",
         )
         self.auto_cb.pack(side="right", padx=(4, 0))
         self.org_var = tk.StringVar(master=self.root, value="")
         self.org_combo = ttk.Combobox(
             ctx, textvariable=self.org_var, state="readonly", values=[],
-            width=14, font=(fam, 8), style="Spec.TCombobox",
+            width=14, font=(fam, 10), style="Spec.TCombobox",
         )
         self.org_combo.pack(side="left", padx=(6, 0), fill="x", expand=True)
         self.org_combo.bind("<<ComboboxSelected>>", self._on_org_change)
         row2 = tk.Frame(inner, bg=CARD)
         row2.pack(fill="x", pady=(4, 0))
-        tk.Label(row2, text="并行标签页", bg=CARD, fg=TEXT2, font=(fam, 8)).pack(side="left")
+        tk.Label(row2, text="并行标签页", bg=CARD, fg=TEXT2, font=(fam, 10)).pack(side="left")
         self.parallel_var = tk.StringVar(master=self.root, value=str(self.parallel_tabs))
         self.parallel_combo = ttk.Combobox(
             row2, textvariable=self.parallel_var, state="readonly",
             values=[str(v) for v in range(ITEMS_PARALLEL_MIN, ITEMS_PARALLEL_MAX + 1)],
-            width=4, font=(fam, 8), style="Spec.TCombobox",
+            width=4, font=(fam, 10), style="Spec.TCombobox",
         )
         self.parallel_combo.pack(side="left", padx=(6, 0))
         self.parallel_combo.bind("<<ComboboxSelected>>", self._on_parallel_change)
-        tk.Label(row2, text="批量拉取同时打开的标签页数（1=串行，最多 10）", bg=CARD, fg=HINT,
-                 font=(fam, 8)).pack(side="left", padx=(8, 0))
+        tk.Label(row2, text="（1=串行，最多 10）", bg=CARD, fg=HINT,
+                 font=(fam, 10)).pack(side="left", padx=(6, 0))
 
     def _on_parallel_change(self, _event=None):
         """并行标签页数下拉变更：规范化并提示生效范围（不持久化，每次打开默认 1）。"""
@@ -143,10 +143,10 @@ class _ItemsUiMixin:
         """状态点 + 状态文字标签（可点击展开详情）。"""
         st = tk.Frame(inner, bg=CARD)
         st.pack(fill="x", pady=(0, 5))
-        self.dot = tk.Label(st, text="●", bg=CARD, fg=MUTED, font=(fam, 8))
+        self.dot = tk.Label(st, text="●", bg=CARD, fg=MUTED, font=(fam, 10))
         self.dot.pack(side="left", anchor="n", pady=(1, 0))
         self.status_lbl = tk.Label(
-            st, text="未拉取", bg=CARD, fg=MUTED, font=(fam, 8), anchor="nw", justify="left",
+            st, text="未拉取", bg=CARD, fg=MUTED, font=(fam, 10), anchor="nw", justify="left",
             wraplength=286, height=1, width=1,
         )
         self.status_lbl.pack(side="left", padx=(3, 0), fill="x", expand=True)
@@ -180,7 +180,7 @@ class _ItemsUiMixin:
         self.tree.bind("<ButtonRelease-1>", self._on_click)
         self.tree.bind("<KeyRelease>", self._on_key)
         self.empty_lbl = tk.Label(
-            host, text="", bg=CARD, fg=MUTED, font=(fam, 9), justify="center", padx=10, pady=6,
+            host, text="", bg=CARD, fg=MUTED, font=(fam, 11), justify="center", padx=10, pady=6,
             wraplength=276,
         )
         self.empty_lbl.bind("<Button-1>", self._on_empty_click)
@@ -192,7 +192,7 @@ class _ItemsUiMixin:
         self.detail_frame = tk.Frame(inner, bg=CARD_ALT, highlightthickness=0)
         self.detail_frame.pack(fill="x", pady=(6, 0))
         self.detail_text = tk.Text(
-            self.detail_frame, height=2, width=1, wrap="word", font=(fam, 8), bg=CARD_ALT, fg=TEXT2,
+            self.detail_frame, height=2, width=1, wrap="word", font=(fam, 10), bg=CARD_ALT, fg=TEXT2,
             relief="flat", bd=0, highlightthickness=0, padx=8, pady=6, cursor="arrow",
             insertwidth=0, takefocus=0,
         )
