@@ -248,7 +248,7 @@ class _OrgPickerUI:
     def _build_footer(self):
         root, fam = self.root, self.fam
         card = ui_kit.RoundedCard(root, fill=ui_kit.CARD, outer_bg=ui_kit.BG, padx=14, pady=10)
-        card.pack(side="bottom", fill="x", padx=24, pady=(4, 10))
+        card.pack(side="bottom", fill="x", padx=24, pady=(2, 8))
         foot_in = card.body
         left_box = tk.Frame(foot_in, bg=ui_kit.CARD)
         left_box.pack(side="left")
@@ -707,26 +707,26 @@ class _OrgPickerUI:
     def _build_params(self):
         root, fam = self.root, self.fam
         params = tk.Frame(root, bg=ui_kit.BG)
-        params.pack(fill="x", padx=24, pady=(0, 4))
+        params.pack(fill="x", padx=24, pady=(0, 2))
         for ci in range(3):
             params.columnconfigure(ci, weight=1, uniform="param")
         if self.interactive:
-            mode_card = ui_kit.RoundedCard(params, padx=12, pady=10)
+            mode_card = ui_kit.RoundedCard(params, padx=12, pady=8)
             mode_card.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
             mb = mode_card.body
             tk.Label(mb, text="运行模式", bg=ui_kit.CARD, fg=ui_kit.MUTED,
-                     font=(fam, ui_kit.F_CAPTION)).pack(anchor="w", pady=(0, 6))
+                     font=(fam, ui_kit.F_CAPTION)).pack(anchor="w", pady=(0, 4))
             self.mode_seg = ui_kit.SegmentedControl(
                 mb, (("dry", "干跑"), ("live", "正式"), ("fill", "调试")),
                 variable=self.mode_var, command=self.on_mode_change,
                 outer_bg=ui_kit.CARD, font=(fam, ui_kit.F_CAPTION), height=30, width=150,
             )
-            self.mode_seg.pack(fill="x", pady=(0, 8))
+            self.mode_seg.pack(fill="x", pady=(0, 6))
             tk.Label(mb, textvariable=self.mode_desc_var, bg=ui_kit.CARD, fg=ui_kit.MUTED,
                      font=(fam, ui_kit.F_CAPTION), justify="left", wraplength=260, anchor="w").pack(anchor="w")
             # 挂机模式：只在正式模式（正式提交）下可切换；循环运行直到手动停止或关闭软件
             self.loop_row = tk.Frame(mb, bg=ui_kit.CARD)
-            self.loop_row.pack(fill="x", pady=(8, 0))
+            self.loop_row.pack(fill="x", pady=(6, 0))
             tk.Label(self.loop_row, text="挂机模式", bg=ui_kit.CARD, fg=ui_kit.INK,
                      font=(fam, ui_kit.F_BODY)).pack(side="left")
             self.loop_chk = ui_kit.Switch(self.loop_row, variable=self.loop_var, command=self.on_loop_change,
@@ -743,11 +743,11 @@ class _OrgPickerUI:
             self.item_entry.bind("<Return>", self._on_item_enter)
             self.item_entry.bind("<KP_Enter>", self._on_item_enter)
 
-            max_card = ui_kit.RoundedCard(params, padx=12, pady=10)
+            max_card = ui_kit.RoundedCard(params, padx=12, pady=8)
             max_card.grid(row=0, column=1, sticky="nsew", padx=(0, 8))
             xb = max_card.body
             tk.Label(xb, text="每个组织处理数量", bg=ui_kit.CARD, fg=ui_kit.MUTED,
-                     font=(fam, ui_kit.F_CAPTION)).pack(anchor="w", pady=(0, 6))
+                     font=(fam, ui_kit.F_CAPTION)).pack(anchor="w", pady=(0, 4))
             self.max_seg = ui_kit.SegmentedControl(
                 xb, [(str(v), ("连续" if v == 0 else lbl)) for v, lbl in MAX_ORDERS_CHOICES],
                 variable=self.max_var, command=self.refresh,
@@ -755,15 +755,15 @@ class _OrgPickerUI:
             )
             self.max_seg.pack(fill="x")
 
-            order_card = ui_kit.RoundedCard(params, padx=12, pady=10)
+            order_card = ui_kit.RoundedCard(params, padx=12, pady=8)
             order_card.grid(row=0, column=2, sticky="nsew")
             ob = order_card.body
             tk.Label(ob, text="执行顺序", bg=ui_kit.CARD, fg=ui_kit.MUTED,
-                     font=(fam, ui_kit.F_CAPTION)).pack(anchor="w", pady=(0, 2))
+                     font=(fam, ui_kit.F_CAPTION)).pack(anchor="w", pady=(0, 0))
             tk.Label(ob, textvariable=self.order_desc_var, bg=ui_kit.CARD, fg=ui_kit.INK,
-                     font=(fam, ui_kit.F_BODY), justify="left", wraplength=200, anchor="w").pack(anchor="w", pady=(0, 8))
+                     font=(fam, ui_kit.F_BODY), justify="left", wraplength=200, anchor="w").pack(anchor="w", pady=(0, 4))
             par_row = tk.Frame(ob, bg=ui_kit.CARD)
-            par_row.pack(fill="x", pady=(0, 6))
+            par_row.pack(fill="x", pady=(0, 4))
             tk.Label(par_row, text="并行标签页", bg=ui_kit.CARD, fg=ui_kit.INK,
                      font=(fam, ui_kit.F_BODY)).pack(side="left")
             self.parallel_combo = ui_kit.Stepper(
@@ -773,7 +773,7 @@ class _OrgPickerUI:
             self.parallel_combo.pack(side="right")
             n_fail = self._failed_count()
             retry_row = tk.Frame(ob, bg=ui_kit.CARD)
-            retry_row.pack(fill="x", pady=(4, 0))
+            retry_row.pack(fill="x", pady=(2, 0))
             tk.Label(retry_row, text=(f"仅重跑上次失败项（{n_fail} 条）" if n_fail else "仅重跑上次失败项（无记录）"),
                      bg=ui_kit.CARD, fg=(ui_kit.INK if n_fail else ui_kit.HINT),
                      font=(fam, ui_kit.F_CAPTION)).pack(side="left")
@@ -781,7 +781,7 @@ class _OrgPickerUI:
                                            outer_bg=ui_kit.CARD, state=("normal" if n_fail else "disabled"))
             self.retry_chk.pack(side="right")
             headless_row = tk.Frame(ob, bg=ui_kit.CARD)
-            headless_row.pack(fill="x", pady=(4, 0))
+            headless_row.pack(fill="x", pady=(2, 0))
             tk.Label(headless_row, text="无头执行（不显示浏览器）", bg=ui_kit.CARD, fg=ui_kit.INK,
                      font=(fam, ui_kit.F_CAPTION)).pack(side="left")
             self.headless_chk = ui_kit.Switch(headless_row, variable=self.headless_var, outer_bg=ui_kit.CARD)
@@ -826,7 +826,7 @@ class _OrgPickerUI:
     def _build_search(self):
         root, fam = self.root, self.fam
         search_row = tk.Frame(root, bg=ui_kit.BG)
-        search_row.pack(fill="x", padx=24, pady=(0, 4))
+        search_row.pack(fill="x", padx=24, pady=(0, 2))
         self.search_var = tk.StringVar(master=root, value="")
         self.search_entry = ui_kit.FilledEntry(search_row, textvariable=self.search_var, height=32,
                                                outer_bg=ui_kit.BG, fill=ui_kit.CARD,

@@ -9,6 +9,7 @@
 - `browser.ensure_chrome`：HEADLESS 时用 `--headless=new` 启动 Chrome；若 9222 上现有 Chrome 与本次方式（无头/有头）不一致，先关闭本程序 profile（.chrome-bot）的 Chrome 再按本次方式重启（不动用户自己的 Chrome）；已有同方式 Chrome 直接复用。
 - 登录沿用 .chrome-bot profile 登录态；未登录时自动登录（credentials.json 账号密码）照常工作。
 - 实测：`--cli --headless` 干跑一单：无头启动 → 自动登录 → 进入模块 → 查询正常；无头/有头互切正常。
+- 压缩启动界面参数卡片与行间距（执行顺序卡片新增一行后，768 高屏幕下请求高度回到屏幕内，CI 通过）。
 - 自检 608/608 通过。
 
 ## 2026.12.26.28
