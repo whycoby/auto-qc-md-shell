@@ -165,10 +165,10 @@ def test_v12_parallel_tabs_and_session():
     args_plan = types.SimpleNamespace(max=1, loop=False, loop_interval=30, parallel_tabs=3)
     check("运行计划日志在并行时标注并行标签页数",
           'f"（并行 {tabs} 个标签页）"' in inspect.getsource(runner_mod._log_run_targets)
-          and "run_parallel_fill" in inspect.getsource(cli_mod.main))
+          and "run_parallel_fill" in inspect.getsource(cli_mod._run_selected))
     check("调度入口：--fill-only 固定 1 个标签页，并行 >1 时走 parallel_run",
-          "固定使用 1 个标签页" in inspect.getsource(cli_mod.main)
-          and "run_parallel_fill" in inspect.getsource(cli_mod.main))
+          "固定使用 1 个标签页" in inspect.getsource(cli_mod._run_selected)
+          and "run_parallel_fill" in inspect.getsource(cli_mod._run_selected))
 
 
 def test_v12_parallel_coordinator_and_pool():
@@ -419,15 +419,19 @@ def test_v12_picker_editor_and_v12_logging():
     from midea_core import cli as mi_cli
     cfg = _mini_cfg()
     old_pick, old_stdout = mi_cli.pick_launch, mi_console._STDOUT_USABLE
+    from midea_core import run_window as _mi_rw
+    old_start_rw = _mi_rw.start_run_window
     try:
         mi_cli.pick_launch = lambda config, parallel_tabs=1: {
             "orgs": ["INV_X01"], "dry_run": False, "max": 1, "fill_only": "", "loop": False,
             "parallel_tabs": 6, "config": config}
+        _mi_rw.start_run_window = lambda mode_text="", start_dt=None, log_path=None: None
         mi_console._STDOUT_USABLE = True
         args_gl = types.SimpleNamespace()
         orgs_gl, _cfg = mi._launch_gui_flow(cfg, args_gl, [], False)
     finally:
         mi_cli.pick_launch, mi_console._STDOUT_USABLE = old_pick, old_stdout
+        _mi_rw.start_run_window = old_start_rw
     check("_launch_gui_flow 把启动界面的并行标签页数带入 args.parallel_tabs",
           orgs_gl == ["INV_X01"] and args_gl.parallel_tabs == 6, f"{getattr(args_gl, 'parallel_tabs', None)}")
     sc.clear_session_ready()

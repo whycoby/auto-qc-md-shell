@@ -85,11 +85,33 @@ def _safe_print(line):
             pass
 
 
+_LOG_SINKS = []
+
+
+def add_log_sink(fn):
+    """注册日志回调（如运行窗口）：每条 log() 的文本行（含 [HH:MM:SS] 前缀）同步喂给回调；回调异常静默忽略。"""
+    if callable(fn) and fn not in _LOG_SINKS:
+        _LOG_SINKS.append(fn)
+
+
+def remove_log_sink(fn):
+    try:
+        _LOG_SINKS.remove(fn)
+    except ValueError:
+        pass
+
+
 def log(msg):
     raw = f"{_current_log_prefix()}{msg}"
     text = sanitize_log_text(raw)
-    _safe_print(f"[{datetime.now():%H:%M:%S}] {text}")
+    line = f"[{datetime.now():%H:%M:%S}] {text}"
+    _safe_print(line)
     _write_file_log("INFO", text)
+    for fn in list(_LOG_SINKS):
+        try:
+            fn(line)
+        except Exception:
+            pass
 
 
 def record_error(msg, exc=None):

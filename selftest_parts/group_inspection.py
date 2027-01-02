@@ -444,14 +444,18 @@ def test_inspection():
 
     # _launch_gui_flow 把启动界面的挂机选择带入 args.loop
     old_pick_launch, old_stdout_usable = mi_cli.pick_launch, mi_console._STDOUT_USABLE
+    from midea_core import run_window as _mi_rw
+    old_start_rw = _mi_rw.start_run_window
     try:
         mi_cli.pick_launch = lambda config, parallel_tabs=1: {"orgs": ["INV_X01"], "dry_run": False, "max": 1,
                                              "fill_only": "", "loop": True, "parallel_tabs": 1, "config": config}
+        _mi_rw.start_run_window = lambda mode_text="", start_dt=None, log_path=None: None
         mi_console._STDOUT_USABLE = True
         args_gl = types.SimpleNamespace()
         orgs_gl, cfg_gl = mi._launch_gui_flow(cfg, args_gl, [], False)
     finally:
         mi_cli.pick_launch, mi_console._STDOUT_USABLE = old_pick_launch, old_stdout_usable
+        _mi_rw.start_run_window = old_start_rw
     check("_launch_gui_flow 把启动界面的挂机选择带入 args.loop",
           orgs_gl == ["INV_X01"] and args_gl.loop is True and args_gl.dry_run is False
           and args_gl.max == 1 and args_gl.fill_only == "" and cfg_gl is cfg,

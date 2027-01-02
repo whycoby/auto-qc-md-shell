@@ -9,6 +9,7 @@ import re
 import sys
 import threading
 import time
+from datetime import datetime
 from pathlib import Path
 
 
@@ -720,6 +721,45 @@ def main():
         if not orgs_arg:
             ap.error("--org 不能为空")
 
+    try:
+        _run_selected(args, config, orgs_arg)
+    except SystemExit:
+        raise
+    except BaseException as exc:
+        log(f"运行异常: {type(exc).__name__}: {exc}")
+        raise
+    finally:
+        _finish_run_window()
+
+
+_RUN_WINDOW = None
+_HIDDEN_CONSOLE = False
+
+
+def _run_mode_text(args):
+    """运行窗口标题旁的运行方式说明（如「正式模式 · 连续处理 · 无头执行」）。"""
+    parts = []
+    if getattr(args, "fill_only", ""):
+        parts.append("调试填表")
+    elif getattr(args, "dry_run", False):
+        parts.append("干跑（不提交）")
+    else:
+        parts.append("正式模式")
+    if getattr(args, "loop", False):
+        parts.append("挂机")
+    elif getattr(args, "parallel_tabs", 1) > 1:
+        parts.append(f"并行 {args.parallel_tabs} 标签页")
+    elif getattr(args, "max", 0):
+        parts.append(f"最多 {args.max} 单")
+    else:
+        parts.append("连续处理")
+    if getattr(args, "headless", False):
+        parts.append("无头执行")
+    return " · ".join(parts)
+
+
+def _run_selected(args, config, orgs_arg):
+    """按已选参数执行本轮运行（main() 在 GUI 运行窗口包裹下调用）。"""
     _normalize_run_mode(args)
     if getattr(args, "headless", False):
         from . import browser as browser_mod
@@ -771,6 +811,40 @@ def main():
         sys.exit(1)
 
 
+def _finish_run_window():
+    """GUI 运行窗口收尾：更新最终摘要、标记完成（窗口保留，用户关闭后才返回）。"""
+    global _RUN_WINDOW, _HIDDEN_CONSOLE
+    win = _RUN_WINDOW
+    _RUN_WINDOW = None
+    if win is None:
+        return
+    try:
+        console.remove_log_sink(win.push_log)
+        from . import run_window
+        end_dt = datetime.now()
+        _rows, summ = run_window.collect_run_results(win.start_dt)
+        summary = {
+            "start": f"{win.start_dt:%Y-%m-%d %H:%M:%S}",
+            "end": f"{end_dt:%Y-%m-%d %H:%M:%S}",
+            "elapsed": run_window._fmt_elapsed((end_dt - win.start_dt).total_seconds()),
+            "mode": win.mode_text,
+            **summ,
+        }
+        win.finish(summary)
+    except Exception:
+        try:
+            win.finish(None)
+        except Exception:
+            pass
+    win.wait_closed()
+    if _HIDDEN_CONSOLE:
+        _HIDDEN_CONSOLE = False
+        try:
+            set_console_visible(True)   # 关闭运行窗口后恢复启动阶段临时隐藏的 cmd 控制台
+        except Exception:
+            pass
+
+
 def _launch_gui_flow(config, args, argv, frozen):
     """双击 exe / --gui 的启动界面流程：按需隐藏/恢复/新建运行日志控制台，弹出启动界面。
     返回 (orgs_arg, config)：用户取消或 tkinter 不可用时 orgs_arg 为 None；
@@ -803,11 +877,6 @@ def _launch_gui_flow(config, args, argv, frozen):
         if hidden:
             set_console_visible(True)   # 用户取消时把启动阶段临时隐藏的控制台恢复，避免窗口“消失”
         return None, config
-    if hidden:
-        set_console_visible(True)
-    elif not console._STDOUT_USABLE:
-        # 双击启动（无控制台）：点了「开始运行」才分配运行日志控制台，启动界面阶段不出现任何黑框
-        _open_log_console("美的送货检验 · 运行日志")
     if isinstance(picked_launch.get("config"), dict):
         config = picked_launch["config"]   # 在启动界面里进编辑器改过规格表：用刷新后的配置运行
     args.org = picked_launch["orgs"]
@@ -820,6 +889,24 @@ def _launch_gui_flow(config, args, argv, frozen):
     args.headless = bool(picked_launch.get("headless"))
     if args.fill_only:
         args.parallel_tabs = 1
+    # 双击 / --gui：点了「开始运行」后用运行日志窗口替代黑框控制台（运行完成后窗口保留，可导出本轮 Excel）
+    global _RUN_WINDOW
+    _RUN_WINDOW = None
+    win = None
+    try:
+        from . import run_window
+        win = run_window.start_run_window(mode_text=_run_mode_text(args))
+    except Exception:
+        win = None
+    if win is not None:
+        _RUN_WINDOW = win
+        _HIDDEN_CONSOLE = bool(hidden)
+        console.add_log_sink(win.push_log)
+    elif hidden:
+        set_console_visible(True)
+    elif not console._STDOUT_USABLE:
+        # 运行窗口不可用（tkinter 异常）：回退为分配运行日志控制台
+        _open_log_console("美的送货检验 · 运行日志")
     # 在启动界面里进过编辑器并保存了平台账号：自动登录改用最新账号（显式 --username/--password 优先）
     if not _argv_has_option(argv, "--username"):
         args.username = credentials.GSC_USER

@@ -30,7 +30,8 @@ from selftest_parts.common import TMP, RESULTS, check  # noqa: E402
 from selftest_parts import (  # noqa: E402
     group_editor_core, group_editor_storage, group_inspection, group_review,
     group_architecture, group_regressions, group_platform_export, group_v11,
-    group_v12, group_v13, group_v14, group_v15, group_v16, group_v17, group_v18, group_v19, group_v20, group_ui_smoke,
+    group_v12, group_v13, group_v14, group_v15, group_v16, group_v17, group_v18, group_v19, group_v20, group_v21,
+    group_ui_smoke,
 )
 
 
@@ -69,6 +70,7 @@ def run():
         ("逻辑优化（失败跳过/自动重填/续页/多机防重/挂机等待）", group_v18.test_v18_all),
         ("筛选与填表提效（跳过再查/JS直填/合并批/回读校验）", group_v19.test_v19_all),
         ("规格编辑器与平台行数核对提醒", group_v20.test_v20_all),
+        ("运行日志窗口（汇总/导出/窗口保留）", group_v21.test_v21_all),
         ("真实Excel/WPS打开校验", group_v11.test_v11_real_excel_com_open),
         ("本轮优化（单实例/日志/诊断/脱敏）", group_v11.test_v11_single_instance_logging_diagnostics),
         ("UI 冒烟（剪贴板/编辑框）", group_ui_smoke.test_ui_clipboard_smoke),
