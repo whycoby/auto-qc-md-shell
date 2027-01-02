@@ -157,6 +157,11 @@ def _build_window(tk, h, mode_text, log_path):
     root.title("美的送货检验 · 运行日志")
     root.configure(bg=ui_kit.BG)
     try:
+        from . import ui_common
+        ui_common.apply_window_icon(root)   # 与其他窗口一致的主程序图标（gsc_icon.ico）
+    except Exception:
+        pass
+    try:
         root.geometry("880x720")
         root.minsize(720, 520)
     except Exception:

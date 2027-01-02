@@ -117,6 +117,8 @@ def test_mode_text_and_wiring():
           "finally:\n        _finish_run_window()" in src and "win.wait_closed()" in src and "win.finish(summary)" in src)
     check("--cli 命令行模式保持纯控制台（launch_gui 判定不变）",
           "launch_gui = bool(args.gui) or (frozen and not args.cli and not explicit_cli)" in src)
+    check("运行窗口使用与其他窗口一致的主程序图标（ui_common.apply_window_icon）",
+          "ui_common.apply_window_icon(root)" in inspect.getsource(mi_run_window._build_window))
 
     events = []
 
