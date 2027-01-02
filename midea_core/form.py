@@ -553,6 +553,34 @@ def _check_rows(rows, rows_spec):
     return bad
 
 
+def _reconcile_rows_spec(page, rows_spec, n_dom):
+    """规格与页面行数不一致时对齐（平台检验项增减导致）：
+    - 页面比规格多行：多出的行若都无测量值输入框（NA 行），补为 NA 行参与填写与校验；若有输入框则报规格过期。
+    - 页面比规格少行：多出的规格行若都是 NA 行则忽略（平台删了 NA 行）；若含数值/固定值行则报规格过期。
+    返回对齐后的规格（行号仍为页面行号）。"""
+    if n_dom > len(rows_spec):
+        st = form_state(page)
+        if not st:
+            raise RuntimeError("行数对齐时未找到检验表")
+        extra = []
+        for r in range(len(rows_spec) + 1, n_dom + 1):
+            cur = st["rows"][r - 1]
+            has = cur.get("has") or [v is not None for v in cur.get("vals", [])]
+            if any(has):
+                raise RuntimeError(
+                    f"规格过期: 页面第 {r} 行有测量值输入框，但规格表无此行（规格 {len(rows_spec)} 行 / 页面 {n_dom} 行）")
+            extra.append({"row": r, "type": "na", "na": True})
+        log(f"页面比规格多 {len(extra)} 行（无测量值输入框，按 NA 行补填）: 行 {len(rows_spec) + 1}-{n_dom}")
+        return list(rows_spec) + extra
+    missing = [s for s in rows_spec if s["row"] > n_dom]
+    non_na = [s["row"] for s in missing if s.get("type") != "na"]
+    if non_na:
+        raise RuntimeError(
+            f"规格过期: 页面仅 {n_dom} 行，缺少规格中的测量/固定值行 {non_na}（规格 {len(rows_spec)} 行）")
+    log(f"页面比规格少 {len(missing)} 行（均为 NA 行，忽略）: 行 {n_dom + 1}-{len(rows_spec)}")
+    return [s for s in rows_spec if s["row"] <= n_dom]
+
+
 def verify_form(page, rows_spec, fix_na=True):
     """对照规格逐行校验已填结果；NA 行不符合时用 js_pick_na 重试一次。返回 (不一致行, 最终状态)。"""
     st = form_state(page)
@@ -660,7 +688,7 @@ def fill_form(page, mat_spec, dry_run=False, submit=False):
     """填写检验表并（可选）提交。mat_spec["rows"] 每项 {row, type, ...}，type: na/num/const。
     dry_run 且不 submit 时填完即返回 "filled_dry_run"；否则返回提交结果字符串。
     进入或填写过程中若页面跳转到「HS检验管理」，抛 HsInspectionRedirect 供上层返回查询页继续下一个。"""
-    rows_spec = mat_spec["rows"]
+    rows_spec = list(mat_spec["rows"])
     n_expected = len(rows_spec)
     t_start = time.perf_counter()
     dismiss_dialogs(page)
@@ -672,6 +700,8 @@ def fill_form(page, mat_spec, dry_run=False, submit=False):
     n_dom = tbody.count() if tbody is not None else 0
     if rows_spec:
         log(f"表单行数: DOM={n_dom} 规格={n_expected}")
+        if n_dom and n_dom != n_expected:
+            rows_spec = _reconcile_rows_spec(page, rows_spec, n_dom)
 
     try:
         hdr = fill_header_fields(page, inspector_name(), batch_no())

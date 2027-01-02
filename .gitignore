@@ -21,6 +21,8 @@ credentials.json
 .chrome-bot/
 logs/
 ledger.csv
+ledger.csv.lock
+failed_items.json
 platform_items.json
 *.local.json
 *.user.json

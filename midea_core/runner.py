@@ -203,6 +203,7 @@ def one_order(page, cap, org_code, mats, dry_run, set_name="", hs_skipped=None, 
       "busy"    并行模式下候选物料正被其它标签页处理或暂无可认领任务，稍后重试。"""
     retry = 0
     tried = set()
+    noop_logged = set()
     if hs_skipped is None:
         hs_skipped = set()
     if round_skipped is None:
@@ -300,6 +301,14 @@ def one_order(page, cap, org_code, mats, dry_run, set_name="", hs_skipped=None, 
                 # 未列出的物料不执行：跳过该物料继续尝试同组织下一个（不因排在最前而拖住整个组织）
                 log(f"物料 {cand} 不在脚本集「{set_name}」清单中（未列出不执行），跳过该物料，继续检查下一个物料")
                 unknown_skipped.append((cand, mrows))
+                continue
+            if (mats.get(cand) or {}).get("mode") == "noop":
+                # 空操作物料（原脚本不填不提交）：跳过该物料继续尝试同组织下一个，不再因此结束整轮；
+                # 同一轮只记一次台账与日志，避免每单都重复写 noop_skipped
+                if cand not in noop_logged:
+                    noop_logged.add(cand)
+                    log(f"物料 {cand} 为空操作（不填表、不提交），跳过该物料，继续检查下一个物料")
+                    _ledger_skip_row(org_code, cand, mrows, "noop_skipped")
                 continue
             if coord is not None:
                 if not coord.try_claim(org_code, cand, worker_id):
