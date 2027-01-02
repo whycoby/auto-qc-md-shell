@@ -286,6 +286,7 @@ def test_inspection():
     ui_guard.loop_var = _FakeVar(True)
     ui_guard.mode_desc_var = _FakeUIWidget()
     ui_guard.loop_chk = _FakeUIWidget()
+    ui_guard.loop_row = _FakeUIWidget()
     ui_guard.item_row = _FakeUIWidget()
     ui_guard.item_entry = _FakeUIWidget()
     ui_guard.max_seg = _FakeUIWidget()
@@ -297,16 +298,17 @@ def test_inspection():
     ui_guard.fit_window = lambda: None
     ui_guard.mode_var.set("dry")
     ui_guard.on_mode_change()
-    check("切到干跑：自动取消挂机、连续处理归一为 1 单、挂机复选框禁用",
+    check("切到干跑：自动取消挂机、连续处理归一为 1 单、挂机复选框禁用并隐藏挂机行",
           ui_guard.loop_var.get() is False and ui_guard.max_var.get() == 1
-          and ui_guard.loop_chk.cfg.get("state") == "disabled"
+          and ui_guard.loop_chk.cfg.get("state") == "disabled" and ui_guard.loop_row.packed is False
           and "0" in ui_guard.max_seg.disabled
           and "只填表" in ui_guard.mode_desc_var.text,
           f"{ui_guard.loop_var.get()} {ui_guard.max_var.get()} {ui_guard.loop_chk.cfg} {ui_guard.max_seg.disabled}")
     ui_guard.mode_var.set("live")
     ui_guard.on_mode_change()
-    check("切回正式模式：挂机复选框恢复可用、保持未勾选，数量默认选「连续」",
+    check("切回正式模式：挂机复选框恢复可用并显示挂机行、保持未勾选，数量默认选「连续」",
           ui_guard.loop_chk.cfg.get("state") == "normal" and ui_guard.loop_var.get() is False
+          and ui_guard.loop_row.packed is True
           and ui_guard.max_seg.disabled == set() and ui_guard.max_var.get() == 0,
           f"{ui_guard.loop_chk.cfg} {ui_guard.max_seg.disabled} max={ui_guard.max_var.get()}")
     ui_guard.loop_var.set(True)

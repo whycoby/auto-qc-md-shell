@@ -130,6 +130,7 @@ class _OrgPickerUI:
         self.run_btn = None
         self.all_btn = None
         self.loop_chk = None
+        self.loop_row = None
         self.parallel_combo = None
         self._item_shown = None
         self.search_var = None
@@ -498,6 +499,16 @@ class _OrgPickerUI:
                 want_state = "normal" if is_live else "disabled"
                 if str(self.loop_chk.cget("state")) != want_state:
                     self.loop_chk.config(state=want_state)
+            loop_row = getattr(self, "loop_row", None)
+            if loop_row is not None:
+                # 挂机模式只在正式模式显示；干跑/调试填表隐藏整行
+                want_loop = is_live
+                if getattr(self, "_loop_shown", None) != want_loop:
+                    if want_loop:
+                        loop_row.pack(fill="x", pady=(8, 0))
+                    else:
+                        loop_row.pack_forget()
+                    self._loop_shown = want_loop
             parallel_combo = getattr(self, "parallel_combo", None)
             if parallel_combo is not None:
                 want_state = "disabled" if is_fill else "normal"
@@ -653,11 +664,11 @@ class _OrgPickerUI:
             tk.Label(mb, textvariable=self.mode_desc_var, bg=ui_kit.CARD, fg=ui_kit.MUTED,
                      font=(fam, ui_kit.F_CAPTION), justify="left", wraplength=260, anchor="w").pack(anchor="w")
             # 挂机模式：只在正式模式（正式提交）下可切换；循环运行直到手动停止或关闭软件
-            loop_row = tk.Frame(mb, bg=ui_kit.CARD)
-            loop_row.pack(fill="x", pady=(8, 0))
-            tk.Label(loop_row, text="挂机模式", bg=ui_kit.CARD, fg=ui_kit.INK,
+            self.loop_row = tk.Frame(mb, bg=ui_kit.CARD)
+            self.loop_row.pack(fill="x", pady=(8, 0))
+            tk.Label(self.loop_row, text="挂机模式", bg=ui_kit.CARD, fg=ui_kit.INK,
                      font=(fam, ui_kit.F_BODY)).pack(side="left")
-            self.loop_chk = ui_kit.Switch(loop_row, variable=self.loop_var, command=self.on_loop_change,
+            self.loop_chk = ui_kit.Switch(self.loop_row, variable=self.loop_var, command=self.on_loop_change,
                                           outer_bg=ui_kit.CARD)
             self.loop_chk.pack(side="right")
             self.item_row = tk.Frame(mb, bg=ui_kit.CARD)
