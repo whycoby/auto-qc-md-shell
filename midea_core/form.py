@@ -414,7 +414,7 @@ def gen_row_values(spec, n=5):
     vals = []
     for _ in range(int(n)):
         v = gen_value(spec)
-        for _try in range(20):
+        for _try in range(200):
             if v not in vals:
                 break
             v = gen_value(spec)
