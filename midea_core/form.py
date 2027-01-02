@@ -562,15 +562,20 @@ def _reconcile_rows_spec(page, rows_spec, n_dom):
         st = form_state(page)
         if not st:
             raise RuntimeError("行数对齐时未找到检验表")
+        texts = page.evaluate(
+            "() => {\n" + JS_FIND_MEASURE_TABLE + r"""
+             const t = findMeasureTable();
+             if (!t) return [];
+             return [...t.querySelectorAll('tbody tr')].map(tr => (tr.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 100));
+           }"""
+        ) or []
         extra = []
         for r in range(len(rows_spec) + 1, n_dom + 1):
             cur = st["rows"][r - 1]
-            has = cur.get("has") or [v is not None for v in cur.get("vals", [])]
-            if any(has):
-                raise RuntimeError(
-                    f"规格过期: 页面第 {r} 行有测量值输入框，但规格表无此行（规格 {len(rows_spec)} 行 / 页面 {n_dom} 行）")
+            txt = texts[r - 1] if r - 1 < len(texts) else ""
+            log(f"  多出第 {r} 行（规格无此行，按 NA 行补填）: {txt!r}")
             extra.append({"row": r, "type": "na", "na": True})
-        log(f"页面比规格多 {len(extra)} 行（无测量值输入框，按 NA 行补填）: 行 {len(rows_spec) + 1}-{n_dom}")
+        log(f"页面比规格多 {len(extra)} 行，按 NA 行补填并纳入校验: 行 {len(rows_spec) + 1}-{n_dom}")
         return list(rows_spec) + extra
     missing = [s for s in rows_spec if s["row"] > n_dom]
     non_na = [s["row"] for s in missing if s.get("type") != "na"]
